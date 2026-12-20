@@ -1,13 +1,20 @@
+import {
+  Overpass_400Regular,
+  Overpass_600SemiBold,
+  Overpass_700Bold,
+  Overpass_800ExtraBold,
+  useFonts,
+} from '@expo-google-fonts/overpass';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 import { requestSensorPermissions, startDriveSensors } from '../features/location/driveSensors';
-import { startNightWatcher } from '../features/map/night';
+import { startNightWatcher, useNight } from '../features/map/night';
 import { simPark, simRequestedByUrl } from '../features/navigation/simulator';
 import Disclaimer from '../features/safety/Disclaimer';
 import { useAppStore } from '../stores/appStore';
-import { colors } from '../ui/theme';
+import { useColors } from '../ui/theme';
 
 function registerServiceWorker() {
   if (Platform.OS !== 'web' || typeof navigator === 'undefined') return;
@@ -17,6 +24,10 @@ function registerServiceWorker() {
 }
 
 export default function RootLayout() {
+  const colors = useColors();
+  const night = useNight((s) => s.night);
+  // Overpass: mientras carga se ve la fuente del sistema (no se bloquea la app).
+  useFonts({ Overpass_400Regular, Overpass_600SemiBold, Overpass_700Bold, Overpass_800ExtraBold });
   const accepted = useAppStore((s) => s.disclaimerAccepted);
   const accept = useAppStore((s) => s.acceptDisclaimer);
 
@@ -31,7 +42,7 @@ export default function RootLayout() {
   return (
     <>
       <View style={{ flex: 1, backgroundColor: colors.panel }}>
-        <StatusBar style="dark" />
+        <StatusBar style={night ? 'light' : 'dark'} />
         <Stack
           screenOptions={{
             headerStyle: { backgroundColor: colors.panel },

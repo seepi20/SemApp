@@ -1,6 +1,7 @@
 import { Redirect, router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import {ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { reverseGeocode } from '../features/geocoding/nominatim';
 import DriveMap from '../features/map/DriveMap';
@@ -16,12 +17,14 @@ import { useSettings } from '../stores/settingsStore';
 import { goHome } from '../lib/goHome';
 import { useQuery } from '../lib/useQuery';
 import Button from '../ui/Button';
-import { colors } from '../ui/theme';
+import { useColors, type Palette, font } from '../ui/theme';
 
 const noop = () => {};
 
 /** Vista previa: ruta entera en el mapa, resumen y "Iniciar". */
 export default function PreviewScreen() {
+  const colors = useColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const { width, height } = useWindowDimensions();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -154,20 +157,20 @@ export default function PreviewScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.panel },
   rootLandscape: { flexDirection: 'row' },
   mapArea: { flex: 1, overflow: 'hidden' },
   panel: { backgroundColor: colors.panel, borderColor: colors.panelBorder, padding: 14, gap: 4 },
   panelBottom: { borderTopWidth: 1, maxHeight: '55%' },
   panelSide: { borderLeftWidth: 1, width: 340 },
-  title: { color: colors.text, fontSize: 21, fontWeight: '900' },
+  title: { color: colors.text, fontSize: 21, fontFamily: font.extrabold },
   dim: { color: colors.textDim, fontSize: 14 },
   status: { marginVertical: 12, fontSize: 16 },
   summary: { flexDirection: 'row', alignItems: 'baseline', gap: 14, marginTop: 8, flexWrap: 'wrap' },
-  big: { color: colors.ok, fontSize: 28, fontWeight: '900' },
-  mid: { color: colors.text, fontSize: 17, fontWeight: '700' },
-  signals: { color: colors.text, fontSize: 15, fontWeight: '700', marginTop: 2 },
+  big: { color: colors.ok, fontSize: 28, fontFamily: font.extrabold },
+  mid: { color: colors.text, fontSize: 17, fontFamily: font.bold },
+  signals: { color: colors.text, fontSize: 15, fontFamily: font.bold, marginTop: 2 },
   warn: { color: colors.warn, fontSize: 13, marginTop: 4 },
   steps: { flexGrow: 0, flexShrink: 1, flexBasis: 'auto', marginVertical: 8 },
   step: { flexDirection: 'row', alignItems: 'center', gap: 10 },

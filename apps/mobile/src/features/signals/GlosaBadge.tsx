@@ -1,9 +1,10 @@
-import { memo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { memo, useMemo } from 'react';
+import {StyleSheet, View } from 'react-native';
+import { Text } from '../../ui/Text';
 import { glosa } from '@semapp/shared';
 import { speedIn, speedUnit } from '../../lib/units';
 import { useSettings } from '../../stores/settingsStore';
-import { colors } from '../../ui/theme';
+import { useColors, type Palette, font } from '../../ui/theme';
 import { useLiveSignals } from '../sync/liveSignals';
 import { useSignalStore } from './service';
 import { useServerSecond } from './SignalLight';
@@ -15,6 +16,8 @@ import { useServerSecond } from './SignalLight';
  * Se re-renderiza solo él, una vez por segundo: ni el panel ni el mapa.
  */
 function GlosaBadge() {
+  const colors = useColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const enabled = useSettings((s) => s.glosa);
   const units = useSettings((s) => s.units);
   const next = useSignalStore((s) => s.upcoming[0]);
@@ -48,7 +51,7 @@ function GlosaBadge() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   wrap: {
     borderWidth: 3,
     borderColor: '#18a957',
@@ -58,9 +61,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.button,
     alignItems: 'center',
   },
-  label: { color: colors.text, fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
-  value: { color: colors.text, fontSize: 26, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  unit: { fontSize: 14, fontWeight: '700', color: colors.textDim },
+  label: { color: colors.text, fontSize: 11, fontFamily: font.extrabold, letterSpacing: 0.5 },
+  value: { color: colors.text, fontSize: 26, fontFamily: font.extrabold, fontVariant: ['tabular-nums'] },
+  unit: { fontSize: 14, fontFamily: font.bold, color: colors.textDim },
 });
 
 export default memo(GlosaBadge);

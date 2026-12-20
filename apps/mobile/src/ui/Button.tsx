@@ -1,6 +1,8 @@
-import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import { useMemo } from 'react';
+import {Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { Text } from './/Text';
 import Icon, { type IconName } from './Icon';
-import { colors, radius, shadow, TOUCH } from './theme';
+import { radius, shadow, TOUCH, useColors, type Palette, font } from './theme';
 
 const shadowSoft = { ...shadow, shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 } as const;
 
@@ -19,6 +21,8 @@ interface Props {
  * Peligro: contorno y texto rojos. El estado pulsado oscurece, no pone opacidad.
  */
 export default function Button({ label, onPress, accessibilityLabel, variant = 'normal', disabled, icon, style }: Props) {
+  const colors = useColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   return (
     <Pressable
       accessibilityRole="button"
@@ -43,7 +47,7 @@ export default function Button({ label, onPress, accessibilityLabel, variant = '
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   button: {
     minHeight: TOUCH,
     minWidth: TOUCH,
@@ -59,11 +63,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   primary: { backgroundColor: colors.accent, borderColor: colors.accent },
-  primaryPressed: { backgroundColor: '#1559b8', borderColor: '#1559b8' },
+  primaryPressed: { opacity: 0.85 },
   danger: { backgroundColor: colors.surface, borderColor: colors.danger },
-  pressed: { backgroundColor: colors.button },
+  pressed: { backgroundColor: colors.pressed },
   disabled: { opacity: 0.4 },
-  text: { color: colors.text, fontSize: 17, fontWeight: '700' },
+  text: { color: colors.text, fontSize: 17, fontFamily: font.bold },
   textPrimary: { color: colors.onAccent },
   textDanger: { color: colors.danger },
 });

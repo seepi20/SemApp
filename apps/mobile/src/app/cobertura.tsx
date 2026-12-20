@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
+import {StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { COVERAGE_MAX_SPAN_DEG, countCoverage, inBbox, type Bbox, type CoverageCrossing, type CoverageType } from '@semapp/shared';
 import { env } from '../config/env';
@@ -9,7 +10,7 @@ import { COVERAGE_STYLE } from '../features/coverage/coverageLayer';
 import { useSignalStore } from '../features/signals/service';
 import { useLocationStore } from '../stores/locationStore';
 import { selectIsMoving, useSpeedStore } from '../stores/speedStore';
-import { colors } from '../ui/theme';
+import { useColors, type Palette, font } from '../ui/theme';
 
 type Status = 'idle' | 'loading' | 'ok' | 'offline' | 'zoom';
 
@@ -21,6 +22,8 @@ type Status = 'idle' | 'loading' | 'ok' | 'offline' | 'zoom';
  * pantalla se bloquea, como Ajustes.
  */
 export default function CoverageScreen() {
+  const colors = useColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const { width, height } = useWindowDimensions();
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -123,7 +126,7 @@ export default function CoverageScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.panel },
   rootLandscape: { flexDirection: 'row' },
   mapArea: { flex: 1, overflow: 'hidden' },
@@ -142,11 +145,11 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   dot: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: '#ffffff' },
-  itemText: { color: colors.text, fontSize: 16, fontWeight: '800' },
-  count: { color: colors.text, fontSize: 18, fontWeight: '900', fontVariant: ['tabular-nums'], minWidth: 24, textAlign: 'right' },
-  note: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  itemText: { color: colors.text, fontSize: 16, fontFamily: font.extrabold },
+  count: { color: colors.text, fontSize: 18, fontFamily: font.extrabold, fontVariant: ['tabular-nums'], minWidth: 24, textAlign: 'right' },
+  note: { color: colors.text, fontSize: 15, fontFamily: font.bold },
   warn: { color: colors.warn },
   small: { color: colors.textDim, fontSize: 13 },
   blocked: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: colors.panel },
-  blockedText: { color: colors.text, fontSize: 22, fontWeight: '800', textAlign: 'center' },
+  blockedText: { color: colors.text, fontSize: 22, fontFamily: font.extrabold, textAlign: 'center' },
 });

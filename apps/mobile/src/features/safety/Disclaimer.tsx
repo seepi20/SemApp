@@ -1,9 +1,12 @@
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { colors, TOUCH } from '../../ui/theme';
+import { useState, useMemo } from 'react';
+import {Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../ui/Text';
+import { TOUCH, useColors, type Palette, font } from '../../ui/theme';
 
 /** Aviso de seguridad que se muestra en cada arranque. */
 export default function Disclaimer({ onAccept }: { onAccept: () => Promise<void> | void }) {
+  const colors = useColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [busy, setBusy] = useState(false);
   return (
     <View style={styles.backdrop}>
@@ -41,7 +44,7 @@ export default function Disclaimer({ onAccept }: { onAccept: () => Promise<void>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0,0,0,0.85)',
@@ -58,7 +61,7 @@ const styles = StyleSheet.create({
     maxWidth: 560,
     alignSelf: 'center',
   },
-  title: { color: colors.text, fontSize: 28, fontWeight: '600', letterSpacing: -0.5, marginBottom: 14 },
+  title: { color: colors.text, fontSize: 28, fontFamily: font.semibold, letterSpacing: -0.5, marginBottom: 14 },
   p: { color: colors.textDim, fontSize: 17, lineHeight: 25, marginBottom: 12 },
   button: {
     marginTop: 10,
@@ -69,5 +72,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pressed: { opacity: 0.7 },
-  buttonText: { color: colors.onAccent, fontSize: 18, fontWeight: '700' },
+  buttonText: { color: colors.onAccent, fontSize: 18, fontFamily: font.bold },
 });

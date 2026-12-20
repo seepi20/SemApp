@@ -1,6 +1,8 @@
+import { useMemo } from 'react';
 import { router } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { FlatList, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {FlatList, Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { searchPlaces, type Place } from '../features/geocoding/photon';
 import type { LngLat } from '../lib/geo';
@@ -9,7 +11,7 @@ import { useLocationStore } from '../stores/locationStore';
 import { useNavStore } from '../stores/navStore';
 import { selectIsMoving, useSpeedStore } from '../stores/speedStore';
 import Button from '../ui/Button';
-import { colors, TOUCH } from '../ui/theme';
+import { TOUCH, useColors, type Palette, font } from '../ui/theme';
 
 /** Espera tras la última tecla antes de buscar (Photon pide no saturar). */
 const DEBOUNCE_MS = 350;
@@ -28,6 +30,8 @@ function useDebounced<T>(value: T, ms: number): T {
  * esconde el teclado y se bloquea la pantalla.
  */
 export default function SearchScreen() {
+  const colors = useColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const moving = useSpeedStore(selectIsMoving);
   const [text, setText] = useState('');
   const query = useDebounced(text.trim(), DEBOUNCE_MS);
@@ -137,10 +141,11 @@ export default function SearchScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.panel },
   searchRow: { flexDirection: 'row', alignItems: 'center', margin: 12, gap: 8 },
   input: {
+    fontFamily: font.regular,
     flex: 1,
     minHeight: TOUCH,
     borderRadius: 14,
@@ -150,7 +155,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   clear: { width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center' },
-  clearText: { color: colors.textDim, fontSize: 30, fontWeight: '700' },
+  clearText: { color: colors.textDim, fontSize: 30, fontFamily: font.bold },
   hint: { color: colors.textDim, fontSize: 15, marginHorizontal: 16, marginBottom: 8 },
   item: {
     minHeight: TOUCH + 8,
@@ -161,10 +166,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pressed: { backgroundColor: colors.button },
-  itemName: { color: colors.text, fontSize: 18, fontWeight: '700' },
+  itemName: { color: colors.text, fontSize: 18, fontFamily: font.bold },
   itemDetail: { color: colors.textDim, fontSize: 14, marginTop: 2 },
   attribution: { color: colors.textDim, fontSize: 11, textAlign: 'center', padding: 6 },
   blocked: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 },
-  blockedTitle: { color: colors.warn, fontSize: 24, fontWeight: '900' },
+  blockedTitle: { color: colors.warn, fontSize: 24, fontFamily: font.extrabold },
   blockedText: { color: colors.text, fontSize: 18, textAlign: 'center' },
 });

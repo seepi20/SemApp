@@ -1,7 +1,8 @@
-import { memo, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { memo, useEffect, useState, useMemo } from 'react';
+import {StyleSheet, View } from 'react-native';
+import { Text } from '../../ui/Text';
 import { describeDisplay, signalDisplay, type SignalDisplay } from '@semapp/shared';
-import { colors } from '../../ui/theme';
+import { useColors, type Palette, font } from '../../ui/theme';
 import { serverNow, useLiveSignals } from '../sync/liveSignals';
 import { countRender } from '../../lib/perf';
 
@@ -82,6 +83,8 @@ function Lamp({ kind, color, size }: { kind: keyof typeof LIGHT_STYLE; color: st
 }
 
 function SignalLight({ id, big }: { id: string; big: boolean }) {
+  const colors = useColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   countRender('SignalLight');
   const d = useSignalDisplay(id);
   const kind = d.kind === 'known' ? d.color : 'unknown';
@@ -106,13 +109,13 @@ function SignalLight({ id, big }: { id: string; big: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   lamp: { alignItems: 'center', justifyContent: 'center' },
-  count: { color: colors.text, fontSize: 22, fontWeight: '700', fontVariant: ['tabular-nums'], minWidth: 34 },
-  countBig: { fontSize: 36, letterSpacing: -1, fontWeight: '800' },
+  count: { color: colors.text, fontSize: 22, fontFamily: font.bold, fontVariant: ['tabular-nums'], minWidth: 34 },
+  countBig: { fontSize: 36, letterSpacing: -1, fontFamily: font.extrabold },
   src: { color: colors.textDim, fontSize: 10, marginTop: -2 },
-  noData: { color: colors.textDim, fontSize: 13, fontWeight: '600' },
+  noData: { color: colors.textDim, fontSize: 13, fontFamily: font.semibold },
 });
 
 export default memo(SignalLight);

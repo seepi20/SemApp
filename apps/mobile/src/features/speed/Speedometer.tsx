@@ -1,11 +1,12 @@
-import { memo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { memo, useMemo } from 'react';
+import {StyleSheet, View } from 'react-native';
+import { Text } from '../../ui/Text';
 import { useShallow } from 'zustand/react/shallow';
 import { useLocationStore } from '../../stores/locationStore';
 import { speedIn, speedUnit, speedUnitSpoken } from '../../lib/units';
 import { useSettings } from '../../stores/settingsStore';
 import { useSpeedStore } from '../../stores/speedStore';
-import { colors, label } from '../../ui/theme';
+import { label, useColors, type Palette, font } from '../../ui/theme';
 import { countRender } from '../../lib/perf';
 
 /**
@@ -13,6 +14,8 @@ import { countRender } from '../../lib/perf';
  * el mapa no se entera.
  */
 function Speedometer({ compact = false }: { compact?: boolean }) {
+  const colors = useColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   countRender('Speedometer');
   const { kmh, weakSignal, accelCalibrated } = useSpeedStore(
     useShallow((s) => ({
@@ -53,14 +56,14 @@ function Speedometer({ compact = false }: { compact?: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   wrap: { justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'baseline' },
   number: {
     color: colors.text,
     fontSize: 88,
     lineHeight: 94,
-    fontWeight: '800',
+    fontFamily: font.extrabold,
     letterSpacing: -2,
     fontVariant: ['tabular-nums'],
     minWidth: 150,
@@ -75,7 +78,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     marginTop: 4,
   },
-  weakText: { color: colors.text, fontWeight: '700', fontSize: 13 },
+  weakText: { color: colors.text, fontFamily: font.bold, fontSize: 13 },
   accel: { color: colors.textDim, fontSize: 12, marginTop: 2 },
 });
 

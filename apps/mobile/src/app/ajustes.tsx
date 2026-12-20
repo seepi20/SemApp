@@ -1,17 +1,20 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useState, useMemo } from 'react';
+import {Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { env } from '../config/env';
 import { useCrowdConsent } from '../features/crowd/consent';
 import { exportTrace, useTraceRecorder } from '../features/speed/traceRecorder';
 import { useNavStore } from '../stores/navStore';
 import { useSettings } from '../stores/settingsStore';
 import { CAL_MAX, CAL_MIN, selectIsMoving, useSpeedStore } from '../stores/speedStore';
-import { colors, TOUCH } from '../ui/theme';
+import { TOUCH, useColors, type Palette, font } from '../ui/theme';
 
 const parse = (s: string): number => Number(s.replace(',', '.'));
 
 export default function SettingsScreen() {
+  const colors = useColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const moving = useSpeedStore(selectIsMoving);
   const calibration = useSpeedStore((s) => s.calibration);
   const setCalibration = useSpeedStore((s) => s.setCalibration);
@@ -210,6 +213,8 @@ export default function SettingsScreen() {
 }
 
 function Toggle(props: { label: string; value: boolean; onChange: (v: boolean) => void }) {
+  const colors = useColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   return (
     <Pressable
       accessibilityRole="switch"
@@ -227,6 +232,8 @@ function Toggle(props: { label: string; value: boolean; onChange: (v: boolean) =
 }
 
 function Choice<T extends string>(props: { value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
+  const colors = useColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   return (
     <View style={styles.buttons} accessibilityRole="radiogroup">
       {props.options.map(([v, label]) => {
@@ -249,6 +256,8 @@ function Choice<T extends string>(props: { value: T; options: readonly (readonly
 }
 
 function Btn(props: { label: string; onPress: () => void; primary?: boolean; disabled?: boolean }) {
+  const colors = useColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   return (
     <Pressable
       accessibilityRole="button"
@@ -265,17 +274,18 @@ function Btn(props: { label: string; onPress: () => void; primary?: boolean; dis
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   choice: { borderWidth: 2, borderColor: 'transparent' },
   choiceOn: { borderColor: colors.text },
   page: { padding: 20, gap: 10, maxWidth: 640, width: '100%', alignSelf: 'center' },
-  h: { color: colors.text, fontSize: 22, fontWeight: '600', letterSpacing: -0.3 },
+  h: { color: colors.text, fontSize: 22, fontFamily: font.semibold, letterSpacing: -0.3 },
   section: { marginTop: 24 },
   p: { color: colors.textDim, fontSize: 16, lineHeight: 23 },
   row: { flexDirection: 'row', gap: 12 },
   field: { flex: 1, gap: 6 },
-  label: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  label: { color: colors.text, fontSize: 15, fontFamily: font.bold },
   input: {
+    fontFamily: font.regular,
     minHeight: TOUCH,
     borderRadius: 12,
     borderWidth: 1,
@@ -298,7 +308,7 @@ const styles = StyleSheet.create({
   },
   primary: { backgroundColor: colors.accent, borderColor: colors.accent },
   pressed: { opacity: 0.6 },
-  buttonText: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  buttonText: { color: colors.text, fontSize: 16, fontFamily: font.semibold },
   warn: { color: colors.warn, fontSize: 15 },
   small: { color: colors.textDim, fontSize: 14 },
   toggleRow: {
@@ -317,8 +327,8 @@ const styles = StyleSheet.create({
   trackOn: { backgroundColor: colors.ok },
   knob: { width: 26, height: 26, borderRadius: 13, backgroundColor: '#ffffff' },
   knobOn: { transform: [{ translateX: 24 }] },
-  textOnAccent: { color: colors.onAccent, fontWeight: '700' },
+  textOnAccent: { color: colors.onAccent, fontFamily: font.bold },
   ok: { color: colors.ok, fontSize: 16, marginTop: 8 },
   blocked: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  blockedText: { color: colors.text, fontSize: 24, fontWeight: '800', textAlign: 'center' },
+  blockedText: { color: colors.text, fontSize: 24, fontFamily: font.extrabold, textAlign: 'center' },
 });

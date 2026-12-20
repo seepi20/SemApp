@@ -1,6 +1,7 @@
 import { router, useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useCallback, useEffect, useState, useMemo } from 'react';
+import {StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useHeldTrue, useKeepAwakeWhen } from '../features/battery/keepAwake';
 import DriveMap from '../features/map/DriveMap';
@@ -14,7 +15,7 @@ import { selectIsNavigating, useNavStore } from '../stores/navStore';
 import { selectIsMoving, useSpeedStore } from '../stores/speedStore';
 import Button from '../ui/Button';
 import IconButton from '../ui/IconButton';
-import { colors, label, radius, shadow } from '../ui/theme';
+import { label, radius, shadow, useColors, type Palette } from '../ui/theme';
 
 const KEEP_AWAKE_TAG = 'semapp-drive';
 /** Parado más de esto (aparcado) sin navegar: la pantalla puede apagarse. */
@@ -25,6 +26,8 @@ const AWAKE_HOLD_MS = 3 * 60_000;
  * abajo en vertical y a la derecha en horizontal.
  */
 export default function DriveScreen() {
+  const colors = useColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const { width, height } = useWindowDimensions();
   // La web se pre-renderiza al compilar (sin pantalla): la orientación real
   // solo se aplica tras montar, si no se quedaría la del render estático.
@@ -133,7 +136,7 @@ export default function DriveScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.panel },
   rootLandscape: { flexDirection: 'row' },
   mapArea: { flex: 1, overflow: 'hidden' },
@@ -154,6 +157,6 @@ const styles = StyleSheet.create({
   // Un botón principal ancho y debajo los dos secundarios a la par.
   buttons: { gap: 8 },
   buttonsSide: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
-  main: { alignSelf: 'stretch', minHeight: 60, borderRadius: radius.pill },
+  main: { alignSelf: 'stretch', minHeight: 60, borderRadius: radius.m },
   floating: { position: 'absolute', top: 12, right: 12, gap: 10, alignItems: 'center' },
 });

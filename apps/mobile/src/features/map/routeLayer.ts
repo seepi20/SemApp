@@ -1,5 +1,7 @@
 import type { LngLat } from '../../lib/geo';
-import { colors } from '../../ui/theme';
+import { palettes } from '../../ui/theme';
+
+const colors = { ...palettes.day, accent: '#2f86ff' };
 
 /** GeoJSON con la línea de la ruta y el punto de destino (una sola fuente). */
 export function routeGeoJson(

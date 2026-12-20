@@ -1,8 +1,9 @@
-import { memo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { memo, useMemo } from 'react';
+import {StyleSheet, View } from 'react-native';
+import { Text } from '../../ui/Text';
 import { useShallow } from 'zustand/react/shallow';
 import { useSettings } from '../../stores/settingsStore';
-import { colors } from '../../ui/theme';
+import { useColors, type Palette, font } from '../../ui/theme';
 import { formatDistance } from '../navigation/format';
 import { useSignalStore } from './service';
 import { useLiveSignals } from '../sync/liveSignals';
@@ -16,6 +17,8 @@ import { countRender } from '../../lib/perf';
  * La cuenta atrás vive dentro de SignalLight: no re-renderiza ni este panel ni el mapa.
  */
 function SignalsPanel({ vertical = false }: { vertical?: boolean }) {
+  const colors = useColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   countRender('SignalsPanel');
   const { status, upcoming, total } = useSignalStore(
     useShallow((s) => ({ status: s.status, upcoming: s.upcoming, total: s.signals.length })),
@@ -69,7 +72,7 @@ function SignalsPanel({ vertical = false }: { vertical?: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   wrap: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -97,7 +100,7 @@ const styles = StyleSheet.create({
   },
   itemVertical: { alignSelf: 'stretch' },
   itemNear: { borderColor: colors.text },
-  dist: { color: colors.textDim, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  dist: { color: colors.textDim, fontSize: 13, fontFamily: font.semibold, fontVariant: ['tabular-nums'] },
   distFirst: { color: colors.text, fontSize: 15 },
 });
 

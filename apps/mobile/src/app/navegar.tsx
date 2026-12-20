@@ -1,7 +1,8 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Redirect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import {StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Text } from '../ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import DriveMap from '../features/map/DriveMap';
 import ViewToggle from '../features/map/ViewToggle';
@@ -18,7 +19,7 @@ import { useLocationStore } from '../stores/locationStore';
 import { useNavStore } from '../stores/navStore';
 import { useSettings } from '../stores/settingsStore';
 import Button from '../ui/Button';
-import { colors } from '../ui/theme';
+import { useColors, type Palette, font } from '../ui/theme';
 import { countRender } from '../lib/perf';
 import { goHome } from '../lib/goHome';
 
@@ -26,6 +27,8 @@ const KEEP_AWAKE_TAG = 'semapp-nav';
 
 /** Navegación giro a giro: maniobra arriba, mapa siguiendo, resumen abajo. */
 export default function NavigateScreen() {
+  const colors = useColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   countRender('NavigateScreen');
   const { width, height } = useWindowDimensions();
   const [mounted, setMounted] = useState(false);
@@ -157,7 +160,7 @@ export default function NavigateScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.panel },
   banner: {
     flexDirection: 'row',
@@ -171,8 +174,8 @@ const styles = StyleSheet.create({
   bannerOk: { backgroundColor: '#127a48' },
   bannerIcon: { width: 60, height: 60, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   bannerTextBox: { flex: 1 },
-  bannerDist: { color: '#ffffff', fontSize: 32, fontWeight: '800', letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
-  bannerText: { color: '#d3dde8', fontSize: 17, fontWeight: '500' },
+  bannerDist: { color: '#ffffff', fontSize: 32, fontFamily: font.extrabold, letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
+  bannerText: { color: '#d3dde8', fontSize: 17, fontFamily: font.regular },
   error: { color: colors.warn, backgroundColor: colors.panel, fontSize: 14, paddingHorizontal: 16, paddingVertical: 6 },
   body: { flex: 1 },
   bodyLandscape: { flexDirection: 'row' },
@@ -185,6 +188,6 @@ const styles = StyleSheet.create({
   // flex: 0 en web deja la altura a 0: tamaño por contenido.
   rightBottom: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', alignItems: 'stretch' },
   right: { flex: 1, alignItems: 'flex-end', gap: 8 },
-  summary: { color: colors.text, fontSize: 16, fontWeight: '700', textAlign: 'right' },
+  summary: { color: colors.text, fontSize: 16, fontFamily: font.bold, textAlign: 'right' },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end' },
 });
