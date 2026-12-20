@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import {ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text } from '../ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { reverseGeocode } from '../features/geocoding/nominatim';
@@ -8,7 +8,7 @@ import DriveMap from '../features/map/DriveMap';
 import { startNavigation } from '../features/navigation/engine';
 import { formatDistance, formatDuration, formatEta } from '../features/navigation/format';
 import Icon, { maneuverIcon, type IconName } from '../ui/Icon';
-import { getRoutingProvider, RoutingError } from '../features/routing';
+import { getRoutingProvider, isDemoRoute, RoutingError } from '../features/routing';
 import { loadSignalsForRoute, useSignalStore } from '../features/signals/service';
 import type { LngLat } from '../lib/geo';
 import { useLocationStore } from '../stores/locationStore';
@@ -121,11 +121,11 @@ export default function PreviewScreen() {
               <Text style={styles.mid}>Llegada {formatEta(route.duration)}</Text>
             </View>
             <Text style={styles.signals}>{signalText}</Text>
-            {provider.demo && (
+            {isDemoRoute(route) && (
               <Text style={styles.warn}>
                 {route.provider === 'grabada'
-                  ? 'Ruta grabada de prueba (calles reales de OSM). Falta configurar el proxy de OpenRouteService.'
-                  : 'Ruta de demostración: no sigue calles. Falta configurar el proxy de OpenRouteService.'}
+                  ? 'Ruta grabada de prueba (calles reales de OSM): el servidor de rutas no responde.'
+                  : 'Ruta de demostración en línea recta: el servidor de rutas no responde. Pulsa Reintentar en un momento.'}
               </Text>
             )}
             <ScrollView style={styles.steps} contentContainerStyle={{ gap: 6 }}>
@@ -150,7 +150,19 @@ export default function PreviewScreen() {
           <Button label="Iniciar" variant="primary" disabled={!route} onPress={start} style={styles.grow} />
         </View>
         <Text style={styles.attribution}>
-          {provider.demo ? 'Datos: © OpenStreetMap' : 'Ruta: openrouteservice · © OpenStreetMap'}
+          {route?.provider === 'openrouteservice'
+            ? 'Ruta: openrouteservice · '
+            : route?.provider === 'valhalla'
+              ? 'Ruta: Valhalla (FOSSGIS) · '
+              : ''}
+          Datos © colaboradores de{' '}
+          <Text style={styles.link} onPress={() => void Linking.openURL('https://www.openstreetmap.org/copyright')}>
+            OpenStreetMap
+          </Text>
+          {' '}(ODbL) ·{' '}
+          <Text style={styles.link} onPress={() => void Linking.openURL('https://www.openstreetmap.org/fixthemap')}>
+            corrige el mapa
+          </Text>
         </Text>
       </View>
     </SafeAreaView>
@@ -180,4 +192,5 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   buttons: { flexDirection: 'row', gap: 8, marginTop: 6 },
   grow: { flexGrow: 1 },
   attribution: { color: colors.textDim, fontSize: 11, marginTop: 4 },
+  link: { textDecorationLine: 'underline' },
 });

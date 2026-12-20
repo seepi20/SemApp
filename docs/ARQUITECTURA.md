@@ -122,3 +122,11 @@ Límites de la PWA:
 - **Cobertura**: los «sin datos» llevan `progress` (0-0,95: arranques/5 ×0,8 + paradas en rojo/2 ×0,2) e `issue` si ≥ 2 reportes iguales en 7 días.
 - Simulador: botón «Parar en semáforo» / «Arrancar» para probarlo; con `?sim=1` la tarjeta sale con «Simulación: no se envía nada».
 - Mapa web: controles de zoom y brújula (arrastrar = girar, tocar = norte arriba); cualquier gesto (mover, girar, inclinar, acercar) quita el seguimiento hasta «Recentrar».
+
+## Rutas por calles sin proxy (2026-12-20)
+
+- Orden de proveedores (`src/features/routing/index.ts`): proxy de ORS si está `EXPO_PUBLIC_ROUTING_PROXY_URL` → Valhalla de FOSSGIS (`valhalla1.openstreetmap.de`, sin clave, CORS abierto, instrucciones `es-ES`) → rutas de demostración. Un "no hay ruta" (400/404) no cae a la línea recta; solo un servidor que no responde.
+- Normas de FOSSGIS: máximo 1 petición/s (cola global de 1,1 s en `valhalla.ts`), atribución de OSM con enlace a `fixthemap` (vista previa), nada de webs de mucho tráfico. La URL se cambia con `EXPO_PUBLIC_VALHALLA_URL` (`off` lo apaga). Si SemApp crece, montar Valhalla/OSRM propio o el proxy de ORS.
+- FOSSGIS pide además un email de contacto del responsable visible en la web: pendiente de que el usuario decida cuál.
+- Valhalla engancha el origen a la calle con coches más cercana: en zonas peatonales la ruta puede empezar a ~100 m.
+- La respuesta de ejemplo para los tests está en `apps/mobile/test/fixtures/valhalla-malaga.json`.

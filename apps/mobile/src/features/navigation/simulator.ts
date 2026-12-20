@@ -19,7 +19,8 @@ import type { Route } from '../routing/types';
  * Conducción simulada para probar la navegación sin salir de casa: mueve una
  * posición falsa por la ruta a velocidad fija y publica velocidad, como si
  * fuera el GPS. Con `?sim=1` se aparca al principio del Paseo del Parque
- * (Málaga): con destino "Puente de Tetuán" sale la ruta grabada por la Alameda.
+ * (Málaga): con destino "Puente de Tetuán" sale la ruta real del proveedor
+ * (o la grabada por la Alameda si ningún servidor de rutas responde).
  */
 const TICK_MS = 1000;
 let timer: ReturnType<typeof setInterval> | null = null;

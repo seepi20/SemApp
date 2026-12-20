@@ -28,6 +28,14 @@ export const env = {
    * rutas de demostración. Es una URL pública, no un secreto.
    */
   routingProxyUrl: read(process.env.EXPO_PUBLIC_ROUTING_PROXY_URL, ''),
+  /**
+   * Valhalla sin clave (FOSSGIS, máx. 1 petición/s) para cuando no hay proxy
+   * o no responde. "off" lo apaga.
+   */
+  valhallaUrl: (() => {
+    const v = read(process.env.EXPO_PUBLIC_VALHALLA_URL, 'https://valhalla1.openstreetmap.de');
+    return v.toLowerCase() === 'off' ? '' : v;
+  })(),
   /** Búsqueda de lugares (Photon, sin clave). */
   photonUrl: read(process.env.EXPO_PUBLIC_PHOTON_URL, 'https://photon.komoot.io'),
   /** Geocodificación inversa (Nominatim, sin clave, máx. 1 petición/s). */

@@ -38,8 +38,10 @@ jobs:
           # La web vive en https://<usuario>.github.io/<repo>/
           EXPO_BASE_URL: /${{ github.event.repository.name }}
           # Proxy de rutas (backend/ors-proxy). Variable del repositorio, no secreto:
-          # la clave de ORS vive en el proxy. Vacía = rutas de demostración.
+          # la clave de ORS vive en el proxy. Vacía = se usa Valhalla (abajo).
           EXPO_PUBLIC_ROUTING_PROXY_URL: ${{ vars.ROUTING_PROXY_URL }}
+          # Valhalla sin clave (FOSSGIS). Vacía = valhalla1.openstreetmap.de; "off" lo apaga.
+          EXPO_PUBLIC_VALHALLA_URL: ${{ vars.VALHALLA_URL }}
           # Backend de semáforos (Fase 4+). Vacías = sin color ni cuenta atrás.
           EXPO_PUBLIC_SIGNALS_WS_URL: ${{ vars.SIGNALS_WS_URL }}
           EXPO_PUBLIC_CROWD_API_URL: ${{ vars.CROWD_API_URL }}
