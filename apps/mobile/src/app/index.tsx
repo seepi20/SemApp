@@ -13,7 +13,7 @@ import { useLocationStore } from '../stores/locationStore';
 import { selectIsNavigating, useNavStore } from '../stores/navStore';
 import { selectIsMoving, useSpeedStore } from '../stores/speedStore';
 import Button from '../ui/Button';
-import { colors, label } from '../ui/theme';
+import { colors, label, radius, shadow } from '../ui/theme';
 
 const KEEP_AWAKE_TAG = 'semapp-drive';
 /** Parado más de esto (aparcado) sin navegar: la pantalla puede apagarse. */
@@ -77,7 +77,7 @@ export default function DriveScreen() {
       </View>
 
       <View style={[styles.panel, landscape ? styles.panelSide : styles.panelBottom]}>
-        <View style={styles.readout}>
+        <View style={[styles.readout, landscape && styles.readoutSide]}>
           <Speedometer compact={!landscape && width < 380} />
           <Text style={[styles.status, !hasFix && permission === 'granted' && styles.statusSearching]} numberOfLines={2}>
             {status}
@@ -141,22 +141,23 @@ const styles = StyleSheet.create({
   rootLandscape: { flexDirection: 'row' },
   mapArea: { flex: 1, overflow: 'hidden' },
   panel: {
-    backgroundColor: colors.panel,
+    backgroundColor: colors.surface,
     borderColor: colors.panelBorder,
     paddingHorizontal: 16,
-    paddingTop: 12,
+    paddingTop: 16,
     paddingBottom: 12,
     gap: 12,
   },
-  panelBottom: { borderTopWidth: 1 },
+  panelBottom: { borderTopLeftRadius: radius.l, borderTopRightRadius: radius.l, ...shadow },
   panelSide: { borderLeftWidth: 1, width: 280, justifyContent: 'space-between' },
+  readoutSide: { flexDirection: 'column', alignItems: 'flex-start' },
   readout: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 },
   status: { color: colors.textDim, ...label, fontSize: 11, textAlign: 'right', flexShrink: 1, paddingBottom: 10 },
   statusSearching: { color: colors.warn },
   // Un botón principal ancho y debajo los dos secundarios a la par.
   buttons: { gap: 8 },
   buttonsSide: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
-  main: { alignSelf: 'stretch' },
+  main: { alignSelf: 'stretch', minHeight: 60, borderRadius: radius.pill },
   secondary: { flexDirection: 'row', gap: 8 },
   flex: { flex: 1 },
 });

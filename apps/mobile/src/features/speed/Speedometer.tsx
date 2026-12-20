@@ -58,14 +58,14 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'baseline' },
   number: {
     color: colors.text,
-    fontSize: 96,
-    lineHeight: 100,
-    fontWeight: '500',
-    letterSpacing: -3,
+    fontSize: 88,
+    lineHeight: 94,
+    fontWeight: '800',
+    letterSpacing: -2,
     fontVariant: ['tabular-nums'],
     minWidth: 150,
   },
-  numberCompact: { fontSize: 76, lineHeight: 80, minWidth: 115 },
+  numberCompact: { fontSize: 72, lineHeight: 78, minWidth: 115 },
   unit: { ...label, color: colors.textDim, marginLeft: 8 },
   weak: {
     alignSelf: 'flex-start',
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     marginTop: 4,
   },
-  weakText: { color: colors.onAccent, fontWeight: '700', fontSize: 13 },
+  weakText: { color: colors.text, fontWeight: '700', fontSize: 13 },
   accel: { color: colors.textDim, fontSize: 12, marginTop: 2 },
 });
 

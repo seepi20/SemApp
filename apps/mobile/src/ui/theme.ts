@@ -1,33 +1,41 @@
 /**
- * Tinta y hueso. Se usa en un coche, de día con sol y de noche: fondo casi negro
- * y neutro (sin tinte azul), texto hueso, y el único color con croma es el de
- * los semáforos y los avisos. La acción principal es hueso sobre tinta, como
- * una señal de tráfico: no compite con el rojo/ámbar/verde del panel.
+ * Estilo claro y amable, tipo Waze: tarjetas blancas redondeadas con sombra suave
+ * sobre el mapa, azul vivo para la acción principal y texto azul marino. Los
+ * semáforos (rojo/ámbar/verde) siguen siendo lo único con esos colores.
  */
 export const colors = {
-  panel: '#0e0f11',
-  surface: '#17191c',
-  panelBorder: '#2a2d32',
-  text: '#f3f1ea',
-  textDim: '#8e9298',
-  /** Acción principal: relleno hueso. El texto encima es `onAccent`. */
-  accent: '#f3f1ea',
-  onAccent: '#0e0f11',
-  warn: '#f2b233',
-  danger: '#ef5b57',
-  ok: '#4cc38a',
-  button: '#1d2024',
+  panel: '#eef2f6',
+  surface: '#ffffff',
+  panelBorder: '#dbe2ea',
+  text: '#16222f',
+  textDim: '#5b6a7a',
+  /** Acción principal: azul. El texto encima es `onAccent`. */
+  accent: '#1a6fe0',
+  onAccent: '#ffffff',
+  warn: '#f2a516',
+  danger: '#e5383b',
+  ok: '#14934f',
+  button: '#e6ecf3',
 } as const;
 
 /** Tamaño mínimo de toque para usar con el móvil en el soporte. */
 export const TOUCH = 56;
 
-export const radius = { s: 8, m: 12, l: 18 } as const;
+export const radius = { s: 10, m: 16, l: 24, pill: 999 } as const;
 
-/** Etiquetas pequeñas en mayúsculas (unidad, estado). Se usan poco. */
+/** Sombra suave de las tarjetas flotantes (con desplazamiento y desenfoque). */
+export const shadow = {
+  shadowColor: '#0b1b2b',
+  shadowOffset: { width: 0, height: 4 },
+  shadowOpacity: 0.14,
+  shadowRadius: 14,
+  elevation: 6,
+} as const;
+
+/** Etiquetas pequeñas (unidad, estado). */
 export const label = {
   fontSize: 12,
   fontWeight: '700',
-  letterSpacing: 1.4,
+  letterSpacing: 1,
   textTransform: 'uppercase',
 } as const;

@@ -11,10 +11,10 @@ import { countRender } from '../../lib/perf';
  * sin datos = "?" en gris.
  */
 export const LIGHT_STYLE = {
-  red: { bg: '#ef5b57', symbol: '■', label: 'rojo' },
-  amber: { bg: '#f2b233', symbol: '◆', label: 'ámbar' },
-  green: { bg: '#4cc38a', symbol: '▲', label: 'verde' },
-  unknown: { bg: '#555a61', symbol: '?', label: 'sin datos' },
+  red: { bg: '#e5383b', symbol: '■', label: 'rojo' },
+  amber: { bg: '#f5a000', symbol: '◆', label: 'ámbar' },
+  green: { bg: '#18a957', symbol: '▲', label: 'verde' },
+  unknown: { bg: '#9aa5b1', symbol: '?', label: 'sin datos' },
 } as const;
 
 /**
@@ -109,8 +109,8 @@ function SignalLight({ id, big }: { id: string; big: boolean }) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   lamp: { alignItems: 'center', justifyContent: 'center' },
-  count: { color: colors.text, fontSize: 22, fontWeight: '600', fontVariant: ['tabular-nums'], minWidth: 34 },
-  countBig: { fontSize: 36, letterSpacing: -1 },
+  count: { color: colors.text, fontSize: 22, fontWeight: '700', fontVariant: ['tabular-nums'], minWidth: 34 },
+  countBig: { fontSize: 36, letterSpacing: -1, fontWeight: '800' },
   src: { color: colors.textDim, fontSize: 10, marginTop: -2 },
   noData: { color: colors.textDim, fontSize: 13, fontWeight: '600' },
 });

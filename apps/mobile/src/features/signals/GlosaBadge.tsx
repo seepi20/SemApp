@@ -51,7 +51,7 @@ function GlosaBadge() {
 const styles = StyleSheet.create({
   wrap: {
     borderWidth: 3,
-    borderColor: '#30a46c',
+    borderColor: '#18a957',
     borderRadius: 12,
     paddingHorizontal: 10,
     paddingVertical: 4,

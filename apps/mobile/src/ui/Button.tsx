@@ -1,5 +1,7 @@
 import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, radius, TOUCH } from './theme';
+import { colors, radius, shadow, TOUCH } from './theme';
+
+const shadowSoft = { ...shadow, shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 } as const;
 
 interface Props {
   label: string;
@@ -47,15 +49,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.panelBorder,
+    ...shadowSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   primary: { backgroundColor: colors.accent, borderColor: colors.accent },
-  primaryPressed: { backgroundColor: '#d4d1c8', borderColor: '#d4d1c8' },
-  danger: { backgroundColor: 'transparent', borderColor: colors.danger },
-  pressed: { backgroundColor: '#25282d' },
+  primaryPressed: { backgroundColor: '#1559b8', borderColor: '#1559b8' },
+  danger: { backgroundColor: colors.surface, borderColor: colors.danger },
+  pressed: { backgroundColor: colors.button },
   disabled: { opacity: 0.4 },
-  text: { color: colors.text, fontSize: 16, fontWeight: '600', letterSpacing: 0.1 },
-  textPrimary: { color: colors.onAccent, fontWeight: '700' },
+  text: { color: colors.text, fontSize: 17, fontWeight: '700' },
+  textPrimary: { color: colors.onAccent },
   textDanger: { color: colors.danger },
 });

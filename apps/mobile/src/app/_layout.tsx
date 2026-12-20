@@ -31,7 +31,7 @@ export default function RootLayout() {
   return (
     <>
       <View style={{ flex: 1, backgroundColor: colors.panel }}>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <Stack
           screenOptions={{
             headerStyle: { backgroundColor: colors.panel },

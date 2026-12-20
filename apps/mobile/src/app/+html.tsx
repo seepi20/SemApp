@@ -18,7 +18,7 @@ export default function Root({ children }: PropsWithChildren) {
           name="viewport"
           content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
         />
-        <meta name="theme-color" content="#0e0f11" />
+        <meta name="theme-color" content="#eef2f6" />
         <meta name="description" content="Navegación con semáforos en tiempo real" />
         <link rel="manifest" href="manifest.json" />
         <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
@@ -29,7 +29,7 @@ export default function Root({ children }: PropsWithChildren) {
         <ScrollViewStyleReset />
         <style
           dangerouslySetInnerHTML={{
-            __html: 'html,body,#root{background:#0e0f11;height:100%;overscroll-behavior:none;}',
+            __html: 'html,body,#root{background:#eef2f6;height:100%;overscroll-behavior:none;}',
           }}
         />
         {headNodes}
