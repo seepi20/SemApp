@@ -7,6 +7,7 @@ import {
   trimEnds,
   type CrowdSignalRef,
   type CrossingReport,
+  type SignalMark,
   type SignalSource,
   type TracePoint,
   type TraceUpload,
@@ -15,9 +16,9 @@ import type { ProviderReading } from '../providers/types';
 import type { SignalCatalog } from '../store/catalog';
 import { AccuracyTable } from './accuracy';
 import { detectPasses } from './detect';
-import { estimateCycle, LOOKBACK_MS, predictAt, type CycleModel } from './estimator';
+import { estimateCycle, LOOKBACK_MS, MIN_ONSETS, MIN_RED_SAMPLES, predictAt, type CycleModel } from './estimator';
 import { slotOf } from './time';
-import type { CrowdEvent, CrowdStore, StoredCrossing } from './types';
+import type { CrowdEvent, CrowdStore, StoredCrossing, StoredIssue } from './types';
 
 const DAY = 86_400_000;
 /** Un trayecto sin trozos nuevos durante esto se cierra y se procesa. */
@@ -28,11 +29,18 @@ export const MAX_POINTS_PER_TRIP = 20_000;
 export const MAX_CLOCK_OFFSET_MS = DAY;
 /** Los modelos se recalculan como mucho cada… (o en cuanto llegan eventos nuevos). */
 export const MODEL_TTL_MS = 5 * 60_000;
+/** Tiempo de reacción de quien pulsa "Se ha puesto verde" (lo ve y pulsa). */
+export const TAP_REACTION_MS = 600;
+/** Un arranque deducido a menos de esto de un verde pulsado es el mismo verde: vale el pulsado. */
+export const TAP_MERGE_MS = 20_000;
+/** Un aporte manual tiene que estar a menos de esto de la traza (el coche estaba allí). */
+export const MARK_MAX_DIST_M = 60;
 
 interface OpenTrip {
   points: TracePoint[];
   signals: Map<string, CrowdSignalRef>;
   crossings: CrossingReport[];
+  marks: SignalMark[];
   nextSeq: number;
   lastSeen: number;
 }
@@ -87,7 +95,7 @@ export class CrowdService {
     let trip = this.trips.get(u.tripId);
     if (!trip) {
       if (this.trips.size >= MAX_OPEN_TRIPS) await this.closeOldest();
-      trip = { points: [], signals: new Map(), crossings: [], nextSeq: 0, lastSeen: receivedAt };
+      trip = { points: [], signals: new Map(), crossings: [], marks: [], nextSeq: 0, lastSeen: receivedAt };
       this.trips.set(u.tripId, trip);
     }
     // Reintento de un trozo ya recibido: se confirma sin duplicar.
@@ -100,6 +108,7 @@ export class CrowdService {
     trip.points.push(...pts.slice(0, room));
     for (const s of u.signals) trip.signals.set(s.id, s);
     trip.crossings.push(...u.crossings.map((c) => ({ ...c, t: c.t + offset })));
+    if (u.marks) trip.marks.push(...u.marks.map((m) => ({ ...m, t: m.t + offset })));
     trip.nextSeq = u.seq + 1;
     trip.lastSeen = receivedAt;
 
@@ -142,6 +151,60 @@ export class CrowdService {
     }
   }
 
+  /**
+   * Aportes manuales en semáforos sin datos. Solo cuentan los que caen en la
+   * parte de la traza que queda tras el recorte y a ≤ 60 m de ella.
+   * - 'green': un verde exacto; sustituye al arranque deducido de ese mismo verde.
+   * - 'off' / 'missing': aviso (uno por semáforo y trayecto).
+   */
+  private async applyMarks(marks: readonly SignalMark[], pts: readonly TracePoint[], events: CrowdEvent[]): Promise<CrowdEvent[]> {
+    const t0 = pts[0].t - 5000;
+    const t1 = pts[pts.length - 1].t + 5000;
+    const kept = marks.filter((m) => m.t >= t0 && m.t <= t1 && pts.some((p) => distanceMeters(p, m) <= MARK_MAX_DIST_M));
+    if (!kept.length) return events;
+    const aps = await this.o.catalog.resolveApproaches(
+      kept.map((m) => ({ id: m.signalId, lat: m.lat, lon: m.lon, approachHeading: m.approachHeading })),
+    );
+    let out = events;
+    const issues: StoredIssue[] = [];
+    kept.forEach((m, i) => {
+      if (m.kind === 'green') {
+        const approachId = aps[i].approachId;
+        const t = m.t - TAP_REACTION_MS;
+        out = out.filter((e) => !(e.approachId === approachId && e.kind === 'green_onset' && Math.abs(e.t - t) <= TAP_MERGE_MS));
+        out.push({ approachId, kind: 'green_onset', t });
+      } else if (!issues.some((x) => x.signalId === m.signalId && x.kind === m.kind)) {
+        issues.push({ signalId: m.signalId, kind: m.kind, t: m.t });
+      }
+    });
+    if (issues.length) await this.o.store.addIssues(issues);
+    return out;
+  }
+
+  /**
+   * Para el mapa de cobertura: cuánto se ha recogido en una aproximación que
+   * aún no tiene estimación (0-0,95). Cuentan los arranques (hacen falta
+   * MIN_ONSETS) y las paradas en rojo (MIN_RED_SAMPLES). Nunca llega a 1: eso
+   * solo lo dice un modelo con confianza. null si no hay nada recogido.
+   */
+  async progress(approachId: string, now: number): Promise<number | null> {
+    const ev = await this.o.store.eventsFor(approachId, now - LOOKBACK_MS);
+    if (!ev.length) return null;
+    const onsets = ev.filter((e) => e.kind === 'green_onset').length;
+    const reds = ev.filter((e) => e.kind === 'red_seen').length;
+    const p = 0.8 * Math.min(1, onsets / MIN_ONSETS) + 0.2 * Math.min(1, reds / MIN_RED_SAMPLES);
+    return Math.round(Math.min(0.95, p) * 100) / 100;
+  }
+
+  /** Aviso de un semáforo si hay ≥ `minReports` reportes iguales en la ventana (el más repetido). */
+  async issue(signalId: string, now: number, minReports: number, windowMs: number): Promise<'off' | 'missing' | null> {
+    const list = await this.o.store.issuesFor(signalId, now - windowMs);
+    const off = list.filter((x) => x.kind === 'off').length;
+    const missing = list.filter((x) => x.kind === 'missing').length;
+    if (Math.max(off, missing) < minReports) return null;
+    return missing > off ? 'missing' : 'off';
+  }
+
   /** Recorta, guarda, detecta y valida un trayecto completo. */
   private async processTrip(trip: OpenTrip, now: number): Promise<void> {
     const sorted = [...trip.points].sort((a, b) => a.t - b.t).filter((p, i, a) => i === 0 || p.t > a[i - 1].t);
@@ -152,14 +215,17 @@ export class CrowdService {
 
     const signals = [...trip.signals.values()];
     const passes = detectPasses(pts, signals);
+    let events: CrowdEvent[] = [];
     if (passes.length) {
       const aps = await this.o.catalog.resolveApproaches(
         passes.map((p) => ({ id: p.signalId, lat: p.lat, lon: p.lon, approachHeading: p.approachHeading })),
       );
-      const events: CrowdEvent[] = [];
       passes.forEach((p, i) => {
         for (const e of p.events) events.push({ approachId: aps[i].approachId, kind: e.kind, t: e.t });
       });
+    }
+    events = await this.applyMarks(trip.marks, pts, events);
+    if (events.length) {
       await this.o.store.addEvents(events);
       for (const e of events) this.models.delete(e.approachId);
     }

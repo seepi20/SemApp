@@ -1,9 +1,9 @@
 import postgres from 'postgres';
 import type { SignalSource } from '@semapp/shared';
-import type { CrowdEvent, CrowdEventKind, CrowdStore, StoredCrossing, StoredTrace } from './types';
+import type { CrowdEvent, CrowdEventKind, CrowdStore, StoredCrossing, StoredIssue, StoredTrace } from './types';
 
 /**
- * Almacén de la Fase 5 en PostgreSQL (db/migrations/002_crowd.sql).
+ * Almacén de la Fase 5 en PostgreSQL (db/migrations/002_crowd.sql y 003_crowd_issues.sql).
  * Sin Docker en el PC de desarrollo NO está probado contra una base real: los
  * tests usan MemoryCrowdStore, que tiene el mismo comportamiento.
  */
@@ -50,12 +50,25 @@ export class PostgisCrowdStore implements CrowdStore {
     return rows.map((r) => ({ approachId: r.approach_id, signalId: r.signal_id, source: r.source, hit: r.hit, t: r.t.getTime() }));
   }
 
-  async purge(before: number): Promise<{ traces: number; events: number; crossings: number }> {
+  async addIssues(issues: readonly StoredIssue[]): Promise<void> {
+    if (!issues.length) return;
+    const rows = issues.map((x) => ({ signal_id: x.signalId, kind: x.kind, t: new Date(x.t) }));
+    await this.sql`insert into crowd_issues ${this.sql(rows)}`;
+  }
+
+  async issuesFor(signalId: string, since: number): Promise<StoredIssue[]> {
+    const rows = await this.sql<{ kind: StoredIssue['kind']; t: Date }[]>`
+      select kind, t from crowd_issues where signal_id = ${signalId} and t >= ${new Date(since)}`;
+    return rows.map((r) => ({ signalId, kind: r.kind, t: r.t.getTime() }));
+  }
+
+  async purge(before: number): Promise<{ traces: number; events: number; crossings: number; issues: number }> {
     const b = new Date(before);
     const traces = await this.sql`delete from crowd_traces where received_at < ${b}`;
     const events = await this.sql`delete from crowd_events where t < ${b}`;
     const crossings = await this.sql`delete from crowd_crossings where t < ${b}`;
-    return { traces: traces.count, events: events.count, crossings: crossings.count };
+    const issues = await this.sql`delete from crowd_issues where t < ${b}`;
+    return { traces: traces.count, events: events.count, crossings: crossings.count, issues: issues.count };
   }
 
   async close(): Promise<void> {

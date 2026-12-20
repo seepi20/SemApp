@@ -65,6 +65,27 @@ export interface CrossingReport {
   observed: 'stopped' | 'passed';
 }
 
+/**
+ * Aporte manual en un semáforo sin datos (solo con el coche parado):
+ * - 'green': un acompañante pulsó "Se ha puesto verde" (instante exacto del verde);
+ * - 'off': semáforo apagado o en ámbar intermitente;
+ * - 'missing': en ese punto no hay semáforo (error del mapa).
+ */
+export type SignalMarkKind = 'green' | 'off' | 'missing';
+
+export interface SignalMark {
+  signalId: string;
+  lat: number;
+  lon: number;
+  /** Rumbo de llegada (para saber a qué aproximación se refiere). */
+  approachHeading: number;
+  /** Reloj del móvil al pulsar. */
+  t: number;
+  kind: SignalMarkKind;
+}
+
+export const MAX_MARKS_PER_UPLOAD = 50;
+
 /** Cuerpo de POST /crowd/traces. */
 export interface TraceUpload {
   v: number;
@@ -79,6 +100,8 @@ export interface TraceUpload {
   points: TracePoint[];
   signals: CrowdSignalRef[];
   crossings: CrossingReport[];
+  /** Aportes manuales (opcional: solo va si hay alguno). */
+  marks?: SignalMark[];
 }
 
 export interface TraceUploadResult {

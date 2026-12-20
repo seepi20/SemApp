@@ -11,7 +11,19 @@ export interface CoverageCrossing {
   lat: number;
   lon: number;
   type: CoverageType;
+  /**
+   * Solo en 'none': cuánto falta para la primera estimación (0-1), según los
+   * pasos anónimos recogidos. Ausente si no se ha recogido nada.
+   */
+  progress?: number;
+  /** Solo en 'none': varias personas lo marcaron como apagado o como inexistente. */
+  issue?: 'off' | 'missing';
 }
+
+/** Reportes iguales necesarios para marcar un semáforo como apagado/inexistente. */
+export const ISSUE_MIN_REPORTS = 2;
+/** Ventana en la que cuentan esos reportes (un apagado es temporal). */
+export const ISSUE_WINDOW_MS = 7 * 86_400_000;
 
 export interface CoverageResponse {
   bbox: Bbox;

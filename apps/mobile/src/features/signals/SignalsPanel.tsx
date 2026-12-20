@@ -80,6 +80,9 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     minHeight: 64,
+    // En móviles estrechos no caben 3 semáforos + "Sin conexión": se recorta el
+    // panel en vez de ensanchar la página (que se desplazaba en horizontal).
+    overflow: 'hidden',
     backgroundColor: colors.panel,
     borderBottomWidth: 1,
     borderColor: colors.panelBorder,

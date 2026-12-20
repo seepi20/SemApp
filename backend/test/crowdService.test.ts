@@ -104,7 +104,7 @@ describe('CrowdService: subida, recorte y trayectos', () => {
     expect(store.counts.events).toBeGreaterThan(0);
     now = NOW + 31 * DAY;
     await crowd.maintenance(now);
-    expect(store.counts).toEqual({ traces: 0, events: 0, crossings: 0 });
+    expect(store.counts).toEqual({ traces: 0, events: 0, crossings: 0, issues: 0 });
   });
 });
 

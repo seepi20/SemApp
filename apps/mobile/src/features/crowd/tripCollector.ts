@@ -1,6 +1,7 @@
 import {
   CROWD_API_VERSION,
   MAX_CROSSINGS_PER_UPLOAD,
+  MAX_MARKS_PER_UPLOAD,
   MAX_POINTS_PER_UPLOAD,
   MAX_POINT_ACCURACY_M,
   MAX_SIGNALS_PER_UPLOAD,
@@ -8,6 +9,7 @@ import {
   trimRange,
   type CrossingReport,
   type CrowdSignalRef,
+  type SignalMark,
   type TracePoint,
   type TraceUpload,
 } from '@semapp/shared';
@@ -38,6 +40,7 @@ export class TripCollector {
   private points: TracePoint[] = [];
   private signals = new Map<string, CrowdSignalRef>();
   private crossings: CrossingReport[] = [];
+  private marks: SignalMark[] = [];
 
   constructor(private readonly newId: () => string = randomTripId) {}
 
@@ -68,11 +71,17 @@ export class TripCollector {
     this.crossings.push(c);
   }
 
+  /** Aporte manual (apagado, no hay semáforo, se ha puesto verde). */
+  addMark(m: SignalMark): void {
+    this.marks.push(m);
+  }
+
   /** Borra todo sin subir nada (consentimiento retirado, simulación…). */
   discard(): void {
     this.points = [];
     this.signals.clear();
     this.crossings = [];
+    this.marks = [];
   }
 
   /**
@@ -83,6 +92,7 @@ export class TripCollector {
     const all = this.points;
     const signals = [...this.signals.values()];
     const crossings = this.crossings;
+    const marks = this.marks;
     this.discard();
     const [a, b] = trimRange(all, 300, 300);
     const kept = all.slice(a, b);
@@ -92,6 +102,7 @@ export class TripCollector {
     const t1 = kept[kept.length - 1].t;
     const keptCrossings = crossings.filter((c) => c.t >= t0 && c.t <= t1 && near(c, 40)).slice(0, MAX_CROSSINGS_PER_UPLOAD);
     const keptSignals = signals.filter((s) => near(s, 60)).slice(0, MAX_SIGNALS_PER_UPLOAD);
+    const keptMarks = marks.filter((m) => m.t >= t0 && m.t <= t1 && near(m, 60)).slice(0, MAX_MARKS_PER_UPLOAD);
     const tripId = this.newId();
     const chunks: TraceUpload[] = [];
     for (let i = 0; i < kept.length; i += MAX_POINTS_PER_UPLOAD) {
@@ -104,6 +115,8 @@ export class TripCollector {
         points: kept.slice(i, i + MAX_POINTS_PER_UPLOAD),
         signals: chunks.length === 0 ? keptSignals : [],
         crossings: chunks.length === 0 ? keptCrossings : [],
+        // Solo si hay alguno: así una subida sin aportes es igual que antes.
+        ...(chunks.length === 0 && keptMarks.length ? { marks: keptMarks } : {}),
       });
     }
     chunks[chunks.length - 1].final = true;

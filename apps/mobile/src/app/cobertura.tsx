@@ -89,6 +89,10 @@ export default function CoverageScreen() {
   }
 
   const counts = countCoverage(crossings);
+  // Sin datos, pero ya con pasos anónimos recogidos (aún no bastan para estimar).
+  const collecting = crossings.filter((c) => c.type === 'none' && (c.progress ?? 0) > 0);
+  const avgProgress = collecting.length ? collecting.reduce((a, c) => a + (c.progress ?? 0), 0) / collecting.length : 0;
+  const issues = crossings.filter((c) => c.issue).length;
   let note: string;
   if (status === 'zoom') note = 'Acerca el mapa para ver la cobertura.';
   else if (status === 'loading') note = 'Cargando cobertura…';
@@ -117,9 +121,20 @@ export default function CoverageScreen() {
         <Text style={[styles.note, status === 'offline' && styles.warn]} accessibilityLiveRegion="polite">
           {note}
         </Text>
+        {collecting.length > 0 && (
+          <Text style={styles.note}>
+            {collecting.length} sin datos ya en camino: {Math.round(avgProgress * 100)} % recogido de media.
+          </Text>
+        )}
+        {issues > 0 && (
+          <Text style={styles.small}>
+            {issues} marcados por varias personas como apagados o inexistentes.
+          </Text>
+        )}
         <Text style={styles.small}>
           Oficial: DGT 3.0 o ayuntamiento, con número exacto. Estimado: calculado con datos anónimos, con «≈».
-          Sin datos: la app lo muestra en gris y nunca inventa un color.
+          Sin datos: la app lo muestra en gris y nunca inventa un color. Para ayudar, activa «Compartir
+          datos anónimos» y pasa por los grises: parar y arrancar en ellos ya sirve.
         </Text>
       </View>
     </SafeAreaView>

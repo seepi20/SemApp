@@ -74,8 +74,9 @@ function onFix(fix: Fix): void {
     offRoute: snap.offRoute,
   });
   updateSignalProgress(snap.along, fixCoord(fix), (fix.speed ?? 0) >= 2 ? fix.course : null);
-  // Fase 5: traza anónima (solo con el consentimiento activado).
-  crowdOnFix(fix, snap.along);
+  // Fase 5: traza anónima (solo con el consentimiento activado). Tras llegar ya no:
+  // si no, se empezaría otro trayecto con el coche aparcando.
+  if (nav.status !== 'arrived') crowdOnFix(fix, snap.along);
   if (snap.announce) speak(snap.announce);
   // Fase 7: aviso de semáforo (opcional), solo si el giro a giro no habla ahora ni en unos segundos.
   else signalAlertsOnFix(fix.speed, snap.distanceToManeuver);

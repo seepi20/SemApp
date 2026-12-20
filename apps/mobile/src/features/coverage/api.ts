@@ -17,7 +17,14 @@ export function parseCoverage(raw: unknown, bbox: Bbox): CoverageResponse {
       typeof c.type === 'string' &&
       TYPES.has(c.type)
     ) {
-      crossings.push({ id: c.id, lat: c.lat as number, lon: c.lon as number, type: c.type as CoverageCrossing['type'] });
+      const row: CoverageCrossing = { id: c.id, lat: c.lat as number, lon: c.lon as number, type: c.type as CoverageCrossing['type'] };
+      // Solo en "sin datos": progreso de la recogida (0-1) y avisos manuales.
+      if (row.type === 'none') {
+        const p = c.progress;
+        if (typeof p === 'number' && Number.isFinite(p) && p >= 0 && p < 1) row.progress = p;
+        if (c.issue === 'off' || c.issue === 'missing') row.issue = c.issue;
+      }
+      crossings.push(row);
     }
   }
   return { bbox, crossings, counts: countCoverage(crossings), truncated: v?.truncated === true };

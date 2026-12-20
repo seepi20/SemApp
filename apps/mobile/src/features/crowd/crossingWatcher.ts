@@ -33,7 +33,9 @@ interface Track {
  * - si paró en los últimos 60 m → estaba en rojo; vale la predicción del
  *   momento de parar;
  * - si pasó sin bajar de 3 m/s → estaba en verde; vale la predicción al cruzar;
- * - si fue despacio sin parar, o el panel decía "sin datos": no se informa.
+ * - si fue despacio sin parar: no se informa;
+ * - si el panel decía "sin datos": no hay nada que validar, pero se avisa con
+ *   `onUnknownObserved` (ese paso es un aporte para estimar el semáforo).
  */
 export class CrossingWatcher {
   private tracks = new Map<string, Track>();
@@ -54,6 +56,8 @@ export class CrossingWatcher {
     heading: number | null,
     t: number,
     predict: (id: string) => Prediction,
+    /** Semáforo que estaba "sin datos" y se vio con claridad (paró o pasó sin frenar): es un aporte. */
+    onUnknownObserved?: (id: string, observed: CrossingReport['observed']) => void,
   ): CrossingReport[] {
     const key = signals.map((s) => s.id).join(',');
     if (key !== this.key) {
@@ -92,7 +96,12 @@ export class CrossingWatcher {
         const p = predict(s.id);
         report = { t, predicted: p.state, source: p.source, observed: 'passed' };
       }
-      if (!report || report.predicted === 'unknown' || report.source === 'none') continue;
+      if (!report) continue;
+      if (report.predicted === 'unknown' || report.source === 'none') {
+        // Nada que validar, pero la traza de este paso sirve para estimarlo.
+        onUnknownObserved?.(s.id, report.observed);
+        continue;
+      }
       out.push({ signalId: s.id, lat: s.lat, lon: s.lon, approachHeading: Math.round(tr.heading) % 360, ...report });
     }
     return out;

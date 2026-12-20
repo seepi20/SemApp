@@ -1,6 +1,8 @@
 import {
   countCoverage,
   COVERAGE_MAX_CROSSINGS,
+  ISSUE_MIN_REPORTS,
+  ISSUE_WINDOW_MS,
   distanceMeters,
   type Bbox,
   type CoverageCrossing,
@@ -51,7 +53,21 @@ export async function buildCoverage(bbox: Bbox, d: CoverageDeps): Promise<Covera
         }
       }
     }
-    out.push({ id: s.signalId, lat: s.lat, lon: s.lon, type: estimate ? 'estimate' : 'none' });
+    if (estimate || !d.crowd) {
+      out.push({ id: s.signalId, lat: s.lat, lon: s.lon, type: estimate ? 'estimate' : 'none' });
+      continue;
+    }
+    // Sin datos: cuánto se ha recogido ya (lo mejor de sus aproximaciones) y avisos manuales.
+    const row: CoverageCrossing = { id: s.signalId, lat: s.lat, lon: s.lon, type: 'none' };
+    let best: number | null = null;
+    for (const ap of s.approaches) {
+      const p = await d.crowd.progress(ap.approachId, now);
+      if (p !== null && (best === null || p > best)) best = p;
+    }
+    if (best !== null) row.progress = best;
+    const issue = await d.crowd.issue(s.signalId, now, ISSUE_MIN_REPORTS, ISSUE_WINDOW_MS);
+    if (issue) row.issue = issue;
+    out.push(row);
   }
   for (const o of officials) {
     if (out.length >= max) break;

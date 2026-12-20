@@ -9,10 +9,21 @@ import ViewToggle from '../features/map/ViewToggle';
 import { stopNavigation } from '../features/navigation/engine';
 import { formatDistance, formatDuration, formatEta } from '../features/navigation/format';
 import Icon, { maneuverIcon, type IconName } from '../ui/Icon';
-import { isSimDriving, simDetour, startSimDrive, stopSimDrive, simRequestedByUrl } from '../features/navigation/simulator';
+import {
+  isSimDriving,
+  isSimHolding,
+  simDetour,
+  simRequestedByUrl,
+  simResume,
+  simStopAtNextSignal,
+  startSimDrive,
+  stopSimDrive,
+} from '../features/navigation/simulator';
 import { useSignalStore } from '../features/signals/service';
 import GlosaBadge from '../features/signals/GlosaBadge';
 import SignalsPanel from '../features/signals/SignalsPanel';
+import HelpCard from '../features/crowd/HelpCard';
+import { useCrowdHelp } from '../features/crowd/helpStore';
 import SpeedLimitSign from '../features/signals/SpeedLimitSign';
 import Speedometer from '../features/speed/Speedometer';
 import { useLocationStore } from '../stores/locationStore';
@@ -47,7 +58,9 @@ export default function NavigateScreen() {
   const units = useSettings((s) => s.units);
   const simulated = useLocationStore((s) => s.simulated);
   const [simDriving, setSimDriving] = useState(isSimDriving());
+  const [simHold, setSimHold] = useState(isSimHolding());
   const routeSignals = useSignalStore((s) => s.signals);
+  const helped = useCrowdHelp((s) => s.lastTripHelped);
   const signalCoords = useMemo(() => routeSignals.map((s) => s.coord), [routeSignals]);
 
   useEffect(() => {
@@ -76,7 +89,11 @@ export default function NavigateScreen() {
   const canSimulate = route.provider === 'demo' || route.provider === 'grabada' || simulated || simRequestedByUrl();
 
   let banner: { icon: IconName; dist: string; text: string; tone: 'normal' | 'warn' | 'ok' };
-  if (arrived) banner = { icon: 'flag', dist: '', text: `Has llegado: ${destination.name}`, tone: 'ok' };
+  if (arrived) {
+    // Agradecimiento si en este trayecto aportó datos de semáforos que no tenían.
+    const thanks = helped ? ` · Gracias: has aportado datos de ${helped} ${helped === 1 ? 'semáforo' : 'semáforos'} sin datos` : '';
+    banner = { icon: 'flag', dist: '', text: `Has llegado: ${destination.name}${thanks}`, tone: 'ok' };
+  }
   else if (status === 'rerouting') banner = { icon: 'refresh', dist: '', text: 'Recalculando la ruta…', tone: 'warn' };
   else
     banner = {
@@ -97,13 +114,14 @@ export default function NavigateScreen() {
         </View>
         <View style={styles.bannerTextBox}>
           {banner.dist ? <Text style={styles.bannerDist}>{banner.dist}</Text> : null}
-          <Text style={styles.bannerText} numberOfLines={2}>
+          <Text style={styles.bannerText} numberOfLines={arrived ? 4 : 2}>
             {banner.text}
           </Text>
         </View>
       </View>
       {rerouteError && <Text style={styles.error}>{rerouteError}</Text>}
       {!landscape && <SignalsPanel />}
+      {!landscape && !arrived && <HelpCard />}
 
       <View style={[styles.body, landscape && styles.bodyLandscape]}>
         <View style={styles.mapArea}>
@@ -118,6 +136,7 @@ export default function NavigateScreen() {
 
         <View style={[styles.panel, landscape ? styles.panelSide : styles.panelBottom]}>
           {landscape && <SignalsPanel vertical />}
+          {landscape && !arrived && <HelpCard />}
           <View style={styles.speedRow}>
             <Speedometer compact={!landscape && width < 380} />
             <SpeedLimitSign />
@@ -148,9 +167,21 @@ export default function NavigateScreen() {
                     if (simDriving) stopSimDrive();
                     else startSimDrive();
                     setSimDriving(!simDriving);
+                    setSimHold(false);
                   }}
                 />
                 {simDriving && <Button label="Desvío" accessibilityLabel="Simular salida de la ruta" onPress={simDetour} />}
+                {simDriving && (
+                  <Button
+                    label={simHold ? 'Arrancar' : 'Parar en semáforo'}
+                    accessibilityLabel={simHold ? 'Arrancar tras el semáforo' : 'Simular una parada en el próximo semáforo'}
+                    onPress={() => {
+                      if (simHold) simResume();
+                      else simStopAtNextSignal();
+                      setSimHold(!simHold);
+                    }}
+                  />
+                )}
               </View>
             )}
           </View>

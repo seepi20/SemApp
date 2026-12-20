@@ -14,7 +14,11 @@ function fakeOfficial(list: { key: string; lat: number; lon: number }[]): Offici
   return { name: 'dgt30', intersectionsIn: () => list } as unknown as OfficialProvider;
 }
 const fakeCrowd = (withModel: Set<string>) =>
-  ({ hasEstimate: async (approachId: string) => withModel.has(approachId) }) as unknown as CrowdService;
+  ({
+    hasEstimate: async (approachId: string) => withModel.has(approachId),
+    progress: async () => null,
+    issue: async () => null,
+  }) as unknown as CrowdService;
 
 describe('cobertura (Fase 7)', () => {
   it('clasifica cada cruce en oficial, estimado o sin datos', async () => {

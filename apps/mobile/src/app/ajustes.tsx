@@ -4,6 +4,7 @@ import {Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native'
 import { Text } from '../ui/Text';
 import { env } from '../config/env';
 import { useCrowdConsent } from '../features/crowd/consent';
+import { useCrowdHelp } from '../features/crowd/helpStore';
 import { exportTrace, useTraceRecorder } from '../features/speed/traceRecorder';
 import { useNavStore } from '../stores/navStore';
 import { useSettings } from '../stores/settingsStore';
@@ -25,6 +26,8 @@ export default function SettingsScreen() {
   const [msg, setMsg] = useState<string | null>(null);
   const shareOn = useCrowdConsent((s) => s.enabled);
   const setShare = useCrowdConsent((s) => s.setEnabled);
+  const totalHelped = useCrowdHelp((s) => s.totalHelped);
+  const copilot = useCrowdHelp((s) => s.copilot);
   const settings = useSettings();
   const muted = useNavStore((s) => s.muted);
   const toggleMuted = useNavStore((s) => s.toggleMuted);
@@ -175,7 +178,7 @@ export default function SettingsScreen() {
       <Text style={styles.p}>
         Ayuda a estimar los semáforos que no tienen datos oficiales. Si lo activas, al terminar cada
         trayecto se envían de forma anónima tu recorrido (sin los primeros ni los últimos 300 m) y si
-        paraste o pasaste en cada semáforo. Sin cuenta, con un identificador nuevo en cada trayecto, y
+        paraste o pasaste en cada semáforo (y lo que marques: apagado, no hay semáforo). Sin cuenta, con un identificador nuevo en cada trayecto, y
         el servidor borra los datos en bruto a los 30 días. Puedes desactivarlo cuando quieras: lo que
         aún no se haya enviado se borra.
       </Text>
@@ -189,6 +192,23 @@ export default function SettingsScreen() {
       />
       {!env.crowdApiUrl && <Text style={styles.warn}>Esta versión no tiene servidor configurado: no se envía nada.</Text>}
       {shareOn && <Text style={styles.small}>Con el simulador (?sim=1) nunca se envía nada.</Text>}
+      {totalHelped > 0 && (
+        <Text style={styles.p}>
+          Has aportado datos de {totalHelped} {totalHelped === 1 ? 'semáforo' : 'semáforos'} que no tenían. Gracias.
+        </Text>
+      )}
+
+      <Text style={[styles.h, styles.section]}>Ayudar con semáforos sin datos</Text>
+      <Text style={styles.p}>
+        Con «Compartir» activado no tienes que hacer nada: cuando paras en un semáforo sin datos y luego
+        arrancas, ese paso sirve para calcularlo. Parado ante uno, la app te deja marcar si está apagado o
+        si en ese punto no hay semáforo.
+      </Text>
+      <Text style={styles.p}>
+        Modo acompañante: añade un botón grande «Se ha puesto verde» para que quien va de copiloto lo pulse
+        en el momento exacto. Solo sale con el coche parado. Si conduces solo, no lo actives.
+      </Text>
+      <Toggle label="Modo acompañante" value={copilot} onChange={(on) => useCrowdHelp.getState().setCopilot(on)} />
 
       <Text style={[styles.h, styles.section]}>Trazas para pruebas</Text>
       <Text style={styles.p}>

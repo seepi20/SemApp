@@ -24,6 +24,13 @@ export interface StoredCrossing {
   t: number;
 }
 
+/** Aviso manual de un semáforo sin datos (apagado/intermitente o inexistente). */
+export interface StoredIssue {
+  signalId: string;
+  kind: 'off' | 'missing';
+  t: number;
+}
+
 export interface StoredTrace {
   receivedAt: number;
   points: TracePoint[];
@@ -40,7 +47,9 @@ export interface CrowdStore {
   addCrossings(crossings: readonly StoredCrossing[]): Promise<void>;
   eventsFor(approachId: string, since: number): Promise<CrowdEvent[]>;
   crossingsSince(since: number): Promise<StoredCrossing[]>;
+  addIssues(issues: readonly StoredIssue[]): Promise<void>;
+  issuesFor(signalId: string, since: number): Promise<StoredIssue[]>;
   /** Borra todo lo anterior a `before`. Devuelve cuántas filas borró de cada tipo. */
-  purge(before: number): Promise<{ traces: number; events: number; crossings: number }>;
+  purge(before: number): Promise<{ traces: number; events: number; crossings: number; issues: number }>;
   close(): Promise<void>;
 }

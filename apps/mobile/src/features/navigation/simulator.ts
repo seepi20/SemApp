@@ -10,6 +10,7 @@ import {
 } from '../../lib/geo';
 import { useLocationStore } from '../../stores/locationStore';
 import { useNavStore } from '../../stores/navStore';
+import { useSignalStore } from '../signals/service';
 import { useSpeedStore } from '../../stores/speedStore';
 import { RECORDED_START } from '../routing/demo';
 import type { Route } from '../routing/types';
@@ -27,6 +28,9 @@ let detourTicks = 0;
 let detourBearing = 0;
 let speedMs = 40 / 3.6;
 let cache: { route: Route; line: RouteLine } | null = null;
+/** "Parar en semáforo": frena antes del próximo y espera parado (con GPS) hasta "Arrancar". */
+let stopAtSignal = false;
+let holding = false;
 
 function publish(p: LngLat, speed: number, course: number | null): void {
   pos = p;
@@ -55,6 +59,8 @@ export function isSimDriving(): boolean {
 export function startSimDrive(kmh = 40): void {
   stopSimDrive();
   speedMs = kmh / 3.6;
+  stopAtSignal = false;
+  holding = false;
   useLocationStore.getState().setSimulated(true);
   const fix = useLocationStore.getState().fix;
   const route = useNavStore.getState().route;
@@ -66,7 +72,24 @@ export function stopSimDrive(): void {
   if (timer) clearInterval(timer);
   timer = null;
   detourTicks = 0;
+  stopAtSignal = false;
+  holding = false;
   if (pos && useLocationStore.getState().simulated) publish(pos, 0, null);
+}
+
+/** Para en el próximo semáforo de la ruta, como en un rojo (para probar los aportes). */
+export function simStopAtNextSignal(): void {
+  if (timer) stopAtSignal = true;
+}
+
+/** Arranca otra vez tras "Parar en semáforo". */
+export function simResume(): void {
+  stopAtSignal = false;
+  holding = false;
+}
+
+export function isSimHolding(): boolean {
+  return stopAtSignal || holding;
 }
 
 /** Se sale de la ruta unos 100 m en perpendicular (para probar el recálculo). */
@@ -94,10 +117,24 @@ function tick(): void {
     publish(destination(pos, detourBearing, speedMs), speedMs, detourBearing);
     return;
   }
+  // Parado ante el semáforo: el GPS sigue dando la misma posición a 0 km/h.
+  if (holding) {
+    publish(pos, 0, null);
+    return;
+  }
   const line = lineFor(route);
   const pr = projectOnRoute(line, pos);
   // Si está lejos de la ruta (tras un desvío sin recálculo), vuelve a ella.
   const target = pr.offset > 30 ? pr.along : pr.along + speedMs;
+  if (stopAtSignal) {
+    const next = useSignalStore.getState().upcoming.find((u) => u.distance > 6);
+    if (next && next.distance - 6 <= speedMs) {
+      // Se queda 6 m antes de la línea.
+      holding = true;
+      publish(pointAtDistance(line, pr.along + next.distance - 6).point, 0, null);
+      return;
+    }
+  }
   if (target >= line.length - 0.5 || useNavStore.getState().status === 'arrived') {
     publish(line.points[line.points.length - 1], 0, null);
     stopSimDrive();

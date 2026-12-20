@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   CROWD_API_VERSION,
   MAX_CROSSINGS_PER_UPLOAD,
+  MAX_MARKS_PER_UPLOAD,
   MAX_POINTS_PER_UPLOAD,
   MAX_SIGNALS_PER_UPLOAD,
   type TraceUpload,
@@ -35,6 +36,15 @@ const crossing = z.object({
   observed: z.enum(['stopped', 'passed']),
 }).strict();
 
+const mark = z.object({
+  signalId: z.string().min(1).max(64),
+  lat,
+  lon,
+  approachHeading: heading,
+  t: time,
+  kind: z.enum(['green', 'off', 'missing']),
+}).strict();
+
 /**
  * Esquema de POST /crowd/traces. `.strict()`: cualquier campo de más (un id de
  * usuario, un correo…) hace que se rechace la subida entera; así nunca se
@@ -49,6 +59,7 @@ export const traceUploadSchema = z.object({
   points: z.array(point).max(MAX_POINTS_PER_UPLOAD),
   signals: z.array(signal).max(MAX_SIGNALS_PER_UPLOAD),
   crossings: z.array(crossing).max(MAX_CROSSINGS_PER_UPLOAD),
+  marks: z.array(mark).max(MAX_MARKS_PER_UPLOAD).optional(),
 }).strict();
 
 export function parseTraceUpload(body: unknown): { ok: true; data: TraceUpload } | { ok: false; error: string } {

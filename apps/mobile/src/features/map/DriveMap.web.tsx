@@ -34,6 +34,17 @@ import {
 
 const FIT_PADDING = 56;
 
+/** Controles del mapa más grandes (44 px) para poder pulsarlos en el coche. */
+function ensureControlStyle(): void {
+  if (document.getElementById('semapp-map-ctrl')) return;
+  const st = document.createElement('style');
+  st.id = 'semapp-map-ctrl';
+  st.textContent =
+    '.maplibregl-ctrl-top-left .maplibregl-ctrl-group button{width:44px;height:44px}' +
+    '.maplibregl-ctrl-top-left .maplibregl-ctrl-group{border-radius:10px}';
+  document.head.appendChild(st);
+}
+
 /**
  * Mapa web con MapLibre GL JS. No se suscribe a React para la posición: lee
  * los stores con `subscribe` y mueve la cámara de forma imperativa, así el
@@ -109,6 +120,11 @@ function DriveMapWeb({ follow, onUserPan, route, destination, signals, fitRoute 
         attributionControl: { compact: true },
         pitchWithRotate: false,
         maxPitch: 70,
+        locale: {
+          'NavigationControl.ZoomIn': 'Acercar',
+          'NavigationControl.ZoomOut': 'Alejar',
+          'NavigationControl.ResetBearing': 'Arrastra para girar el mapa; toca para poner el norte arriba',
+        },
       });
       mapRef.current = map;
       perfExposeMap(map);
@@ -117,11 +133,22 @@ function DriveMapWeb({ follow, onUserPan, route, destination, signals, fitRoute 
       ro = new ResizeObserver(() => map.resize());
       ro.observe(el);
 
-      // Cualquier gesto del usuario desactiva el seguimiento.
+      // Zoom (+/−) y brújula: arrastrar la brújula gira el mapa (y lo inclina),
+      // un toque lo vuelve a poner con el norte arriba. Así se puede girar con
+      // un dedo o con el ratón, no solo con dos dedos o el clic derecho.
+      map.addControl(new maplibre.NavigationControl({ showCompass: true, showZoom: true, visualizePitch: true }), 'top-left');
+      ensureControlStyle();
+
+      // Cualquier gesto del usuario (mover, girar, inclinar o acercar) desactiva el
+      // seguimiento: si no, el mapa volvería al coche en el siguiente punto del GPS.
+      // Los movimientos de la cámara hechos por la app no llevan originalEvent.
       map.on('dragstart', () => onUserPanRef.current());
-      map.on('rotatestart', (e: { originalEvent?: unknown }) => {
+      const byUser = (e: { originalEvent?: unknown }) => {
         if (e.originalEvent) onUserPanRef.current();
-      });
+      };
+      map.on('rotatestart', byUser);
+      map.on('pitchstart', byUser);
+      map.on('zoomstart', byUser);
 
       const arrow = document.createElement('div');
       arrow.setAttribute('aria-label', 'Tu posición');
