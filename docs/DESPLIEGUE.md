@@ -8,10 +8,10 @@ Tres piezas, de la más fácil a la más difícil. Ninguna de las dos últimas s
 2. En el repositorio: **Settings → Pages → Source: GitHub Actions**.
 3. El workflow `.github/workflows/web.yml` pasa los tests y publica en `https://<usuario>.github.io/<repo>/` con `EXPO_BASE_URL=/<repo>`.
 4. Mientras no haya backend público, la web funciona con semáforos OSM y rutas de demostración (sin color ni cuenta atrás reales).
-5. Cuando el backend exista, define estas **variables** del repositorio (Settings → Secrets and variables → Actions → Variables) y añádelas al paso de build del workflow:
-   - `EXPO_PUBLIC_SIGNALS_WS_URL` = `wss://<tu-dominio>/ws`
-   - `EXPO_PUBLIC_CROWD_API_URL` = `https://<tu-dominio>`
-   - `EXPO_PUBLIC_ROUTING_PROXY_URL` = URL del proxy de rutas (opcional)
+5. Cuando el backend exista, define estas **variables** del repositorio (Settings → Secrets and variables → Actions → Variables); el workflow ya las lee:
+   - `SIGNALS_WS_URL` = `wss://<tu-dominio>/ws`
+   - `CROWD_API_URL` = `https://<tu-dominio>`
+   - `ROUTING_PROXY_URL` = URL del proxy de rutas (opcional)
 
 ## 2. Backend (Docker)
 
@@ -36,7 +36,7 @@ Alternativa con Coolify (ya hay un servidor Coolify conectado a Claude): crear a
 
 1. Crea una clave gratuita en openrouteservice.org (la crea el usuario).
 2. `docker compose --profile rutas up -d` con `ORS_API_KEY` y `ALLOWED_ORIGINS` en `backend/.env`.
-3. Pon su URL en `EXPO_PUBLIC_ROUTING_PROXY_URL`.
+3. Pon su URL en la variable `ROUTING_PROXY_URL`.
 
 ## 4. Apps iOS y Android (EAS)
 

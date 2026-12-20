@@ -40,6 +40,9 @@ jobs:
           # Proxy de rutas (backend/ors-proxy). Variable del repositorio, no secreto:
           # la clave de ORS vive en el proxy. Vacía = rutas de demostración.
           EXPO_PUBLIC_ROUTING_PROXY_URL: ${{ vars.ROUTING_PROXY_URL }}
+          # Backend de semáforos (Fase 4+). Vacías = sin color ni cuenta atrás.
+          EXPO_PUBLIC_SIGNALS_WS_URL: ${{ vars.SIGNALS_WS_URL }}
+          EXPO_PUBLIC_CROWD_API_URL: ${{ vars.CROWD_API_URL }}
         run: npm run build:web
       - name: Ajustes para Pages
         run: |
