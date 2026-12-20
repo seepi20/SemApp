@@ -5,6 +5,7 @@ import { Text } from '../ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useHeldTrue, useKeepAwakeWhen } from '../features/battery/keepAwake';
 import DriveMap from '../features/map/DriveMap';
+import { retryLocation } from '../features/location/driveSensors';
 import { startNavigation } from '../features/navigation/engine';
 import { loadTrip, type SavedTrip } from '../features/navigation/savedTrip';
 import ViewToggle from '../features/map/ViewToggle';
@@ -38,6 +39,9 @@ export default function DriveScreen() {
   const accepted = useAppStore((s) => s.disclaimerAccepted);
   const permission = useLocationStore((s) => s.permission);
   const hasFix = useLocationStore((s) => s.fix !== null);
+  const simulated = useLocationStore((s) => s.simulated);
+  const geoError = useLocationStore((s) => s.error);
+  const [retrying, setRetrying] = useState(false);
   const accuracy = useSpeedStore((s) => s.gpsAccuracy);
   const moving = useSpeedStore(selectIsMoving);
   const navigating = useNavStore(selectIsNavigating);
@@ -71,7 +75,7 @@ export default function DriveScreen() {
   let status: string;
   if (permission === 'denied') status = 'Sin permiso de ubicación';
   else if (permission === 'unavailable') status = 'Sin ubicación en este dispositivo';
-  else if (!hasFix) status = 'Buscando GPS…';
+  else if (!hasFix) status = geoError ?? 'Buscando GPS…';
   else status = accuracy !== null ? `GPS ±${Math.round(accuracy)} m` : 'GPS';
 
   return (
@@ -99,6 +103,24 @@ export default function DriveScreen() {
             {status}
           </Text>
         </View>
+        {accepted && !simulated && !hasFix && (permission === 'denied' || permission === 'unavailable' || geoError) && (
+            <View style={styles.geoHelp}>
+              {permission === 'denied' && (
+                <Text style={styles.geoHelpText}>
+                  Permite la ubicación para este sitio en el navegador (el candado junto a la dirección, o Ajustes del
+                  móvil → Safari/Chrome → Ubicación) y pulsa Reintentar.
+                </Text>
+              )}
+              <Button
+                label={retrying ? 'Pidiendo ubicación…' : 'Reintentar ubicación'}
+                disabled={retrying}
+                onPress={() => {
+                  setRetrying(true);
+                  retryLocation().finally(() => setRetrying(false));
+                }}
+              />
+            </View>
+          )}
         <View style={[styles.buttons, landscape && styles.buttonsSide]}>
           {navigating ? (
             <Button
@@ -152,6 +174,8 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
   panelSide: { borderLeftWidth: 1, width: 280, justifyContent: 'space-between' },
   readoutSide: { flexDirection: 'column', alignItems: 'flex-start' },
   readout: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 },
+  geoHelp: { gap: 8, paddingTop: 6 },
+  geoHelpText: { color: colors.text, fontSize: 14 },
   status: { color: colors.textDim, ...label, fontSize: 11, textAlign: 'right', flexShrink: 1, paddingBottom: 10 },
   statusSearching: { color: colors.warn },
   // Un botón principal ancho y debajo los dos secundarios a la par.

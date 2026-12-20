@@ -60,9 +60,12 @@ export default function RootLayout() {
         {!accepted && (
           <Disclaimer
             onAccept={async () => {
-              // Dentro del toque: requisito de iPhone para el acelerómetro.
-              await requestSensorPermissions();
+              // Dentro del toque: requisito de iPhone para el acelerómetro. Las
+              // peticiones salen ya; el aviso se cierra sin esperar al GPS (con poca
+              // señal la primera posición puede tardar y parecía colgado).
+              const asked = requestSensorPermissions();
               accept();
+              await asked;
               await startDriveSensors();
             }}
           />

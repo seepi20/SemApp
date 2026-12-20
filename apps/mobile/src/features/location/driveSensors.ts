@@ -7,6 +7,7 @@ import { useSpeedStore } from '../../stores/speedStore';
 import { GPS_PROFILES, GpsModePolicy, type GpsMode, type GpsProfile } from '../battery/gpsPolicy';
 import { SpeedEngine } from '../speed/speedEngine';
 import { recordGps, recordMotion } from '../speed/traceRecorder';
+import { geoErrorText, requestWebLocation, watchWebLocation, type GeoPosition } from './webGeo';
 
 /**
  * Arranca GPS y acelerómetro, los pasa al motor de velocidad y publica la
@@ -24,7 +25,7 @@ import { recordGps, recordMotion } from '../speed/traceRecorder';
 const engine = new SpeedEngine();
 const policy = new GpsModePolicy();
 let profile: GpsProfile = GPS_PROFILES.activo;
-let locationSub: Location.LocationSubscription | null = null;
+let locationSub: { remove: () => void } | null = null;
 let motionSub: { remove: () => void } | null = null;
 let publishTimer: ReturnType<typeof setInterval> | null = null;
 let appStateSub: NativeEventSubscription | null = null;
@@ -43,7 +44,29 @@ export function getGpsMode(): GpsMode {
  * puede pedir dentro de un toque del usuario: por eso se llama desde el
  * botón "Entendido" del aviso inicial.
  */
-export async function requestSensorPermissions(): Promise<void> {
+export function requestSensorPermissions(): Promise<void> {
+  // Las dos peticiones se lanzan YA, sin esperar nada antes: en iPhone el
+  // permiso del acelerómetro solo vale si se pide en el mismo toque.
+  const motion = requestMotion();
+  const location = Platform.OS === 'web' ? requestLocationWeb() : requestLocationNative();
+  return Promise.all([motion, location]).then(() => undefined);
+}
+
+async function requestMotion(): Promise<void> {
+  const loc = useLocationStore.getState();
+  try {
+    // En web, requestPermissionsAsync va primero (sin await antes) por el toque de iPhone.
+    const req = DeviceMotion.requestPermissionsAsync();
+    const available = await DeviceMotion.isAvailableAsync();
+    const { status } = await req;
+    if (!available) loc.setMotion('unavailable');
+    else loc.setMotion(status === 'granted' ? 'on' : 'denied');
+  } catch {
+    loc.setMotion('unavailable');
+  }
+}
+
+async function requestLocationNative(): Promise<void> {
   const loc = useLocationStore.getState();
   try {
     const { status } = await Location.requestForegroundPermissionsAsync();
@@ -51,48 +74,69 @@ export async function requestSensorPermissions(): Promise<void> {
   } catch {
     loc.setPermission('unavailable');
   }
-  try {
-    const available = await DeviceMotion.isAvailableAsync();
-    if (!available) {
-      loc.setMotion('unavailable');
-      return;
-    }
-    const { status } = await DeviceMotion.requestPermissionsAsync();
-    loc.setMotion(status === 'granted' ? 'on' : 'denied');
-  } catch {
-    loc.setMotion('unavailable');
+}
+
+/** Web: directamente con navigator.geolocation (ver webGeo.ts). Como mucho ~15 s. */
+async function requestLocationWeb(): Promise<void> {
+  const loc = useLocationStore.getState();
+  const r = await requestWebLocation();
+  if (r.result !== 'granted') {
+    loc.setPermission(r.result === 'denied' ? 'denied' : 'unavailable');
+    return;
   }
+  loc.setPermission('granted');
+  if (r.position) onPosition(r.position);
+  else if (r.error) loc.setError(geoErrorText(r.error));
+}
+
+/** Una posición nueva (nativo o web). */
+function onPosition(p: GeoPosition): void {
+  // Con la simulación activa manda la posición simulada.
+  const store = useLocationStore.getState();
+  if (store.simulated) return;
+  const t = Date.now();
+  const sample = { t, speed: p.speed, accuracy: p.accuracy };
+  engine.onGps(sample);
+  recordGps(sample);
+  if (store.error) store.setError(null);
+  store.setFix({ lat: p.lat, lon: p.lon, accuracy: p.accuracy, speed: p.speed, course: p.heading, t });
 }
 
 async function startLocation(p: GpsProfile): Promise<void> {
   const gen = ++generation;
   locationSub?.remove();
   locationSub = null;
-  const sub = await Location.watchPositionAsync(
-    {
-      accuracy: p.accuracy === 'navigation' ? Location.Accuracy.BestForNavigation : Location.Accuracy.High,
-      timeInterval: p.timeIntervalMs,
-      distanceInterval: 0,
-    },
-    (pos) => {
-      // Con la simulación activa manda la posición simulada.
-      if (useLocationStore.getState().simulated) return;
-      const t = Date.now();
-      const { latitude, longitude, accuracy, speed, heading } = pos.coords;
-      const sample = { t, speed: speed ?? null, accuracy: accuracy ?? null };
-      engine.onGps(sample);
-      recordGps(sample);
-      useLocationStore.getState().setFix({
-        lat: latitude,
-        lon: longitude,
-        accuracy: accuracy ?? null,
-        speed: speed ?? null,
-        course: heading !== null && heading !== undefined && heading >= 0 ? heading : null,
-        t,
-      });
-    },
-    (reason) => useLocationStore.getState().setError(String(reason)),
-  );
+  let sub: { remove: () => void };
+  if (Platform.OS === 'web') {
+    // El navegador da las posiciones a su ritmo; el perfil solo decide la precisión.
+    const stop = watchWebLocation(onPosition, (k) => {
+      const store = useLocationStore.getState();
+      if (k === 'denied') store.setPermission('denied');
+      else if (k === 'unsupported') store.setPermission('unavailable');
+      // Un timeout suelto con posición reciente no es un problema: no se enseña.
+      else if (!store.fix || Date.now() - store.fix.t > 10_000) store.setError(geoErrorText(k));
+    }, true);
+    sub = { remove: stop };
+  } else {
+    sub = await Location.watchPositionAsync(
+      {
+        accuracy: p.accuracy === 'navigation' ? Location.Accuracy.BestForNavigation : Location.Accuracy.High,
+        timeInterval: p.timeIntervalMs,
+        distanceInterval: 0,
+      },
+      (pos) => {
+        const { latitude, longitude, accuracy, speed, heading } = pos.coords;
+        onPosition({
+          lat: latitude,
+          lon: longitude,
+          accuracy: accuracy ?? null,
+          speed: speed ?? null,
+          heading: heading !== null && heading !== undefined && heading >= 0 ? heading : null,
+        });
+      },
+      (reason) => useLocationStore.getState().setError(String(reason)),
+    );
+  }
   // Si mientras tanto se paró o se cambió de perfil, esta suscripción sobra.
   if (gen !== generation || paused || !running) sub.remove();
   else locationSub = sub;
@@ -186,3 +230,18 @@ export function stopDriveSensors(): void {
 }
 
 export const isWeb = Platform.OS === 'web';
+
+/**
+ * "Reintentar" (dentro de un toque): vuelve a pedir la ubicación y, si ya se
+ * tiene, arranca los sensores. Si el usuario la bloqueó, el navegador no vuelve
+ * a preguntar: hay que permitirla en sus ajustes (lo dice la pantalla).
+ */
+export async function retryLocation(): Promise<void> {
+  useLocationStore.getState().setError(null);
+  await requestSensorPermissions();
+  if (running) {
+    if (!paused) applyProfile(profile);
+  } else {
+    await startDriveSensors();
+  }
+}
