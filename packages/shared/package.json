@@ -1,0 +1,9 @@
+{
+  "name": "@semapp/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tipos y reglas compartidos entre la app y el backend de SemApp (TypeScript sin dependencias)",
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts"
+}

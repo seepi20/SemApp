@@ -1,0 +1,16 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+
+# generado en cada build web (scripts/copy-maplibre-worker.js)
+apps/mobile/public/vendor/
+apps/mobile/dist-pages/
+
+apps/mobile/dist/
+apps/mobile/.expo/
+*.pfx
+*.p12
+*.pem
+.DS_Store

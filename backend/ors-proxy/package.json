@@ -1,0 +1,14 @@
+{
+  "name": "semapp-ors-proxy",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Proxy mínimo de rutas: guarda la clave de OpenRouteService fuera de la PWA",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

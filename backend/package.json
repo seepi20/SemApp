@@ -1,0 +1,33 @@
+{
+  "name": "semapp-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "API de SemApp: estado de semáforos por WebSocket, sincronización de reloj y agregador de proveedores",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@fastify/websocket": "^11.0.2",
+    "fastify": "^5.2.1",
+    "ioredis": "^5.4.2",
+    "mqtt": "^5.18.0",
+    "postgres": "^3.4.5",
+    "tsx": "^4.19.2",
+    "ws": "^8.23.4",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "@types/ws": "^8.5.13",
+    "aedes": "^2.1.0",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.4"
+  }
+}

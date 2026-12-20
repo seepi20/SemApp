@@ -1,0 +1,42 @@
+{
+  "id": "villaejemplo",
+  "name": "Villaejemplo (ciudad ficticia de ejemplo)",
+  "enabled": true,
+  "agreement": "Convenio ficticio 2026/001: SPaT de la central de tráfico",
+  "auth": { "type": "bearer", "tokenEnv": "VILLAEJEMPLO_SPAT_TOKEN" },
+  "transport": {
+    "type": "rest",
+    "url": "https://spat.villaejemplo.example/v1/cruces",
+    "pollMs": 1000
+  },
+  "format": {
+    "type": "fields",
+    "itemsPath": "datos.grupos",
+    "intersectionId": "cruce",
+    "signalGroup": "grupo",
+    "state": "color",
+    "stateMap": { "V": "green", "A": "amber", "R": "red", "AI": "unknown", "OFF": "unknown" },
+    "likelyEndTime": "fin.probable",
+    "minEndTime": "fin.min",
+    "maxEndTime": "fin.max",
+    "timeUnit": "seconds_left",
+    "timestamp": "datos.generado",
+    "timestampUnit": "epoch_ms"
+  },
+  "topology": {
+    "source": "inline",
+    "intersections": [
+      {
+        "id": "C-101",
+        "lat": 40.41678,
+        "lon": -3.70379,
+        "approaches": [
+          { "heading": 0, "signalGroups": [1] },
+          { "heading": 180, "signalGroups": [1] },
+          { "heading": 90, "signalGroups": [2, 3], "straightGroup": 2 },
+          { "heading": 270, "signalGroups": [2] }
+        ]
+      }
+    ]
+  }
+}

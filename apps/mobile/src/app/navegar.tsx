@@ -1,0 +1,189 @@
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { Redirect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import DriveMap from '../features/map/DriveMap';
+import ViewToggle from '../features/map/ViewToggle';
+import { stopNavigation } from '../features/navigation/engine';
+import { formatDistance, formatDuration, formatEta, maneuverSymbol } from '../features/navigation/format';
+import { isSimDriving, simDetour, startSimDrive, stopSimDrive, simRequestedByUrl } from '../features/navigation/simulator';
+import { useSignalStore } from '../features/signals/service';
+import GlosaBadge from '../features/signals/GlosaBadge';
+import SignalsPanel from '../features/signals/SignalsPanel';
+import SpeedLimitSign from '../features/signals/SpeedLimitSign';
+import Speedometer from '../features/speed/Speedometer';
+import { useLocationStore } from '../stores/locationStore';
+import { useNavStore } from '../stores/navStore';
+import { useSettings } from '../stores/settingsStore';
+import Button from '../ui/Button';
+import { colors } from '../ui/theme';
+import { countRender } from '../lib/perf';
+import { goHome } from '../lib/goHome';
+
+const KEEP_AWAKE_TAG = 'semapp-nav';
+
+/** Navegación giro a giro: maniobra arriba, mapa siguiendo, resumen abajo. */
+export default function NavigateScreen() {
+  countRender('NavigateScreen');
+  const { width, height } = useWindowDimensions();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const landscape = mounted && width > height;
+  const [follow, setFollow] = useState(true);
+  const onUserPan = useCallback(() => setFollow(false), []);
+
+  const route = useNavStore((s) => s.route);
+  const destination = useNavStore((s) => s.destination);
+  const status = useNavStore((s) => s.status);
+  const progress = useNavStore((s) => s.progress);
+  const rerouteError = useNavStore((s) => s.rerouteError);
+  const muted = useNavStore((s) => s.muted);
+  const toggleMuted = useNavStore((s) => s.toggleMuted);
+  const units = useSettings((s) => s.units);
+  const simulated = useLocationStore((s) => s.simulated);
+  const [simDriving, setSimDriving] = useState(isSimDriving());
+  const routeSignals = useSignalStore((s) => s.signals);
+  const signalCoords = useMemo(() => routeSignals.map((s) => s.coord), [routeSignals]);
+
+  useEffect(() => {
+    activateKeepAwakeAsync(KEEP_AWAKE_TAG).catch(() => {});
+    return () => {
+      deactivateKeepAwake(KEEP_AWAKE_TAG).catch(() => {});
+    };
+  }, []);
+
+  // Al llegar, la simulación se para sola.
+  useEffect(() => {
+    if (status === 'arrived') setSimDriving(false);
+  }, [status]);
+
+  if (!route || !destination || status === 'idle') return <Redirect href="/" />;
+
+  const finish = () => {
+    stopSimDrive();
+    stopNavigation();
+    useNavStore.getState().reset();
+    goHome();
+  };
+
+  const step = progress ? route.steps[progress.nextStep] : route.steps[1] ?? route.steps[0];
+  const arrived = status === 'arrived';
+  const canSimulate = route.provider === 'demo' || route.provider === 'grabada' || simulated || simRequestedByUrl();
+
+  let banner: { icon: string; dist: string; text: string; tone: 'normal' | 'warn' | 'ok' };
+  if (arrived) banner = { icon: '◉', dist: '', text: `Has llegado: ${destination.name}`, tone: 'ok' };
+  else if (status === 'rerouting') banner = { icon: '⟳', dist: '', text: 'Recalculando la ruta…', tone: 'warn' };
+  else
+    banner = {
+      icon: step ? maneuverSymbol(step.type) : '↑',
+      dist: progress ? formatDistance(progress.distanceToManeuver, units) : '',
+      text: step?.instruction || 'Sigue la ruta',
+      tone: progress?.offRoute ? 'warn' : 'normal',
+    };
+
+  return (
+    <SafeAreaView style={styles.root} edges={['top', 'bottom', 'left', 'right']}>
+      <View
+        style={[styles.banner, banner.tone === 'warn' && styles.bannerWarn, banner.tone === 'ok' && styles.bannerOk]}
+        accessibilityLiveRegion="polite"
+      >
+        <Text style={styles.bannerIcon}>{banner.icon}</Text>
+        <View style={styles.bannerTextBox}>
+          {banner.dist ? <Text style={styles.bannerDist}>{banner.dist}</Text> : null}
+          <Text style={styles.bannerText} numberOfLines={2}>
+            {banner.text}
+          </Text>
+        </View>
+      </View>
+      {rerouteError && <Text style={styles.error}>{rerouteError}</Text>}
+      {!landscape && <SignalsPanel />}
+
+      <View style={[styles.body, landscape && styles.bodyLandscape]}>
+        <View style={styles.mapArea}>
+          <DriveMap
+            follow={follow}
+            onUserPan={onUserPan}
+            route={route.geometry}
+            destination={destination.coord}
+            signals={signalCoords}
+          />
+        </View>
+
+        <View style={[styles.panel, landscape ? styles.panelSide : styles.panelBottom]}>
+          {landscape && <SignalsPanel vertical />}
+          <View style={styles.speedRow}>
+            <Speedometer compact={!landscape && width < 380} />
+            <SpeedLimitSign />
+            <GlosaBadge />
+          </View>
+          <View style={[styles.right, !landscape && styles.rightBottom]}>
+            {progress && !arrived && (
+              <Text style={styles.summary}>
+                {formatDuration(progress.remainingTime)} · {formatDistance(progress.remaining, units)} · {formatEta(progress.remainingTime)}
+              </Text>
+            )}
+            <View style={styles.buttons}>
+              {!follow && <Button label="Recentrar" variant="primary" onPress={() => setFollow(true)} />}
+              <ViewToggle />
+              <Button
+                label={muted ? 'Voz: no' : 'Voz: sí'}
+                accessibilityLabel={muted ? 'Activar la voz' : 'Silenciar la voz'}
+                onPress={toggleMuted}
+              />
+              <Button label="Terminar" variant="danger" onPress={finish} />
+            </View>
+            {canSimulate && !arrived && (
+              <View style={styles.buttons}>
+                <Button
+                  label={simDriving ? 'Parar sim.' : 'Simular'}
+                  accessibilityLabel={simDriving ? 'Parar la conducción simulada' : 'Simular la conducción por la ruta'}
+                  onPress={() => {
+                    if (simDriving) stopSimDrive();
+                    else startSimDrive();
+                    setSimDriving(!simDriving);
+                  }}
+                />
+                {simDriving && <Button label="Desvío" accessibilityLabel="Simular salida de la ruta" onPress={simDetour} />}
+              </View>
+            )}
+          </View>
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.panel },
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderColor: colors.panelBorder,
+  },
+  bannerWarn: { backgroundColor: '#4a3510' },
+  bannerOk: { backgroundColor: '#14392a' },
+  bannerIcon: { color: colors.text, fontSize: 40, fontWeight: '600', width: 52, textAlign: 'center' },
+  bannerTextBox: { flex: 1 },
+  bannerDist: { color: colors.text, fontSize: 32, fontWeight: '600', letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
+  bannerText: { color: colors.textDim, fontSize: 17, fontWeight: '500' },
+  error: { color: colors.warn, backgroundColor: colors.panel, fontSize: 14, paddingHorizontal: 16, paddingVertical: 6 },
+  body: { flex: 1 },
+  bodyLandscape: { flexDirection: 'row' },
+  mapArea: { flex: 1, overflow: 'hidden' },
+  panel: { backgroundColor: colors.panel, borderColor: colors.panelBorder, padding: 12, gap: 10 },
+  // En vertical: velocidad arriba y botones en su propia fila, para no comerse el mapa.
+  panelBottom: { borderTopWidth: 1, gap: 8, paddingVertical: 8 },
+  panelSide: { borderLeftWidth: 1, width: 280, justifyContent: 'space-between' },
+  speedRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
+  // flex: 0 en web deja la altura a 0: tamaño por contenido.
+  rightBottom: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', alignItems: 'stretch' },
+  right: { flex: 1, alignItems: 'flex-end', gap: 8 },
+  summary: { color: colors.text, fontSize: 16, fontWeight: '700', textAlign: 'right' },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end' },
+});

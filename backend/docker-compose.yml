@@ -1,0 +1,62 @@
+# SemApp backend: API + PostGIS + Redis (+ proxy de rutas opcional).
+#   cd backend
+#   cp .env.example .env      # y rellena lo que haga falta
+#   docker compose up -d --build
+#   docker compose --profile rutas up -d   # además, el proxy de OpenRouteService
+name: semapp
+
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://semapp:${POSTGRES_PASSWORD:-semapp}@postgis:5432/semapp
+      REDIS_URL: redis://redis:6379
+    ports:
+      - "${API_PORT:-8796}:8796"
+    depends_on:
+      postgis:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgis:
+    image: postgis/postgis:16-3.4-alpine
+    environment:
+      POSTGRES_DB: semapp
+      POSTGRES_USER: semapp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-semapp}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U semapp -d semapp"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # El proxy de rutas de la Fase 2 convive aquí sin cambios (ver ors-proxy/README.md).
+  ors-proxy:
+    profiles: ["rutas"]
+    build: ./ors-proxy
+    environment:
+      ORS_API_KEY: ${ORS_API_KEY:-}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-}
+    ports:
+      - "${ORS_PORT:-8787}:8787"
+    restart: unless-stopped
+
+volumes:
+  pgdata:

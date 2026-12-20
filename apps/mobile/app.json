@@ -1,0 +1,55 @@
+{
+  "expo": {
+    "name": "SemApp",
+    "slug": "semapp",
+    "scheme": "semapp",
+    "version": "0.1.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0b0f14",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.semapp.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "SemApp usa tu ubicación para el mapa, la ruta, los semáforos y el velocímetro.",
+        "NSMotionUsageDescription": "SemApp usa el acelerómetro para que el velocímetro reaccione más rápido."
+      }
+    },
+    "android": {
+      "package": "com.semapp.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0b0f14",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "WAKE_LOCK"],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "static",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "@maplibre/maplibre-react-native",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "SemApp usa tu ubicación para el mapa, la ruta, los semáforos y el velocímetro."
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "SemApp usa el acelerómetro para que el velocímetro reaccione más rápido."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

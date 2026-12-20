@@ -1,0 +1,19 @@
+# El contexto de build es la raíz del repo (backend/Dockerfile necesita packages/shared).
+# Solo hacen falta packages/shared y backend/{package*.json,tsconfig.json,src,config}.
+.git
+.github
+docs
+apps
+**/node_modules
+**/dist
+**/dist-pages
+backend/test
+backend/db
+backend/ors-proxy
+backend/.env
+backend/.env.*
+!backend/.env.example
+**/*.pfx
+**/*.p12
+**/*.pem
+**/*.log
