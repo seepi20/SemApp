@@ -13,6 +13,7 @@ import { useLocationStore } from '../stores/locationStore';
 import { selectIsNavigating, useNavStore } from '../stores/navStore';
 import { selectIsMoving, useSpeedStore } from '../stores/speedStore';
 import Button from '../ui/Button';
+import IconButton from '../ui/IconButton';
 import { colors, label, radius, shadow } from '../ui/theme';
 
 const KEEP_AWAKE_TAG = 'semapp-drive';
@@ -74,6 +75,18 @@ export default function DriveScreen() {
     <SafeAreaView style={[styles.root, landscape && styles.rootLandscape]} edges={['top', 'bottom', 'left', 'right']}>
       <View style={styles.mapArea}>
         {focused && <DriveMap follow={follow} onUserPan={onUserPan} />}
+        <View style={styles.floating} pointerEvents="box-none">
+          <IconButton
+            icon="settings"
+            accessibilityLabel={moving ? 'Ajustes, solo con el coche parado' : 'Ajustes'}
+            disabled={moving}
+            onPress={() => router.push('/ajustes')}
+          />
+          <ViewToggle round />
+          {!follow && (
+            <IconButton icon="locate" accessibilityLabel="Recentrar en mi posición" onPress={() => setFollow(true)} />
+          )}
+        </View>
       </View>
 
       <View style={[styles.panel, landscape ? styles.panelSide : styles.panelBottom]}>
@@ -105,6 +118,7 @@ export default function DriveScreen() {
               )}
               <Button
                 variant={trip ? 'normal' : 'primary'}
+                icon="search"
                 label={moving ? 'Buscar (parado)' : '¿A dónde vas?'}
                 accessibilityLabel={moving ? 'Buscar destino, solo con el coche parado' : 'Buscar destino'}
                 disabled={moving}
@@ -113,23 +127,6 @@ export default function DriveScreen() {
               />
             </>
           )}
-          {!follow && (
-            <Button
-              label="Recentrar"
-              accessibilityLabel="Recentrar en mi posición"
-              onPress={() => setFollow(true)}
-            />
-          )}
-          <View style={styles.secondary}>
-            <ViewToggle />
-            <Button
-              label="Ajustes"
-              accessibilityLabel={moving ? 'Ajustes, solo con el coche parado' : 'Ajustes'}
-              disabled={moving}
-              onPress={() => router.push('/ajustes')}
-              style={styles.flex}
-            />
-          </View>
         </View>
       </View>
     </SafeAreaView>
@@ -158,6 +155,5 @@ const styles = StyleSheet.create({
   buttons: { gap: 8 },
   buttonsSide: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
   main: { alignSelf: 'stretch', minHeight: 60, borderRadius: radius.pill },
-  secondary: { flexDirection: 'row', gap: 8 },
-  flex: { flex: 1 },
+  floating: { position: 'absolute', top: 12, right: 12, gap: 10, alignItems: 'center' },
 });

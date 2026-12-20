@@ -6,7 +6,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import DriveMap from '../features/map/DriveMap';
 import ViewToggle from '../features/map/ViewToggle';
 import { stopNavigation } from '../features/navigation/engine';
-import { formatDistance, formatDuration, formatEta, maneuverSymbol } from '../features/navigation/format';
+import { formatDistance, formatDuration, formatEta } from '../features/navigation/format';
+import Icon, { maneuverIcon, type IconName } from '../ui/Icon';
 import { isSimDriving, simDetour, startSimDrive, stopSimDrive, simRequestedByUrl } from '../features/navigation/simulator';
 import { useSignalStore } from '../features/signals/service';
 import GlosaBadge from '../features/signals/GlosaBadge';
@@ -71,12 +72,12 @@ export default function NavigateScreen() {
   const arrived = status === 'arrived';
   const canSimulate = route.provider === 'demo' || route.provider === 'grabada' || simulated || simRequestedByUrl();
 
-  let banner: { icon: string; dist: string; text: string; tone: 'normal' | 'warn' | 'ok' };
-  if (arrived) banner = { icon: '◉', dist: '', text: `Has llegado: ${destination.name}`, tone: 'ok' };
-  else if (status === 'rerouting') banner = { icon: '⟳', dist: '', text: 'Recalculando la ruta…', tone: 'warn' };
+  let banner: { icon: IconName; dist: string; text: string; tone: 'normal' | 'warn' | 'ok' };
+  if (arrived) banner = { icon: 'flag', dist: '', text: `Has llegado: ${destination.name}`, tone: 'ok' };
+  else if (status === 'rerouting') banner = { icon: 'refresh', dist: '', text: 'Recalculando la ruta…', tone: 'warn' };
   else
     banner = {
-      icon: step ? maneuverSymbol(step.type) : '↑',
+      icon: step ? maneuverIcon(step.type) : 'arrow-straight',
       dist: progress ? formatDistance(progress.distanceToManeuver, units) : '',
       text: step?.instruction || 'Sigue la ruta',
       tone: progress?.offRoute ? 'warn' : 'normal',
@@ -88,7 +89,9 @@ export default function NavigateScreen() {
         style={[styles.banner, banner.tone === 'warn' && styles.bannerWarn, banner.tone === 'ok' && styles.bannerOk]}
         accessibilityLiveRegion="polite"
       >
-        <Text style={styles.bannerIcon}>{banner.icon}</Text>
+        <View style={styles.bannerIcon}>
+          <Icon name={banner.icon} size={36} color="#ffffff" strokeWidth={2.6} />
+        </View>
         <View style={styles.bannerTextBox}>
           {banner.dist ? <Text style={styles.bannerDist}>{banner.dist}</Text> : null}
           <Text style={styles.bannerText} numberOfLines={2}>
@@ -166,7 +169,7 @@ const styles = StyleSheet.create({
   },
   bannerWarn: { backgroundColor: '#9a6400' },
   bannerOk: { backgroundColor: '#127a48' },
-  bannerIcon: { color: '#ffffff', fontSize: 40, fontWeight: '600', width: 52, textAlign: 'center' },
+  bannerIcon: { width: 60, height: 60, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   bannerTextBox: { flex: 1 },
   bannerDist: { color: '#ffffff', fontSize: 32, fontWeight: '800', letterSpacing: -0.8, fontVariant: ['tabular-nums'] },
   bannerText: { color: '#d3dde8', fontSize: 17, fontWeight: '500' },

@@ -240,7 +240,7 @@ function Choice<T extends string>(props: { value: T; options: readonly (readonly
             onPress={() => props.onChange(v)}
             style={({ pressed }) => [styles.button, on && styles.primary, styles.choice, pressed && styles.pressed]}
           >
-            <Text style={[styles.buttonText, on && styles.textOnAccent]}>{on ? `✓ ${label}` : label}</Text>
+            <Text style={[styles.buttonText, on && styles.textOnAccent]}>{label}</Text>
           </Pressable>
         );
       })}

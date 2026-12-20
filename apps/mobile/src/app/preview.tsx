@@ -5,7 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { reverseGeocode } from '../features/geocoding/nominatim';
 import DriveMap from '../features/map/DriveMap';
 import { startNavigation } from '../features/navigation/engine';
-import { formatDistance, formatDuration, formatEta, maneuverSymbol } from '../features/navigation/format';
+import { formatDistance, formatDuration, formatEta } from '../features/navigation/format';
+import Icon, { maneuverIcon, type IconName } from '../ui/Icon';
 import { getRoutingProvider, RoutingError } from '../features/routing';
 import { loadSignalsForRoute, useSignalStore } from '../features/signals/service';
 import type { LngLat } from '../lib/geo';
@@ -127,7 +128,7 @@ export default function PreviewScreen() {
             <ScrollView style={styles.steps} contentContainerStyle={{ gap: 6 }}>
               {route.steps.slice(0, 12).map((s, i) => (
                 <View key={i} style={styles.step}>
-                  <Text style={styles.stepIcon}>{maneuverSymbol(s.type)}</Text>
+                  <View style={styles.stepIcon}><Icon name={maneuverIcon(s.type)} size={22} color={colors.text} /></View>
                   <Text style={styles.stepText} numberOfLines={2}>
                     {s.instruction}
                   </Text>
@@ -170,7 +171,7 @@ const styles = StyleSheet.create({
   warn: { color: colors.warn, fontSize: 13, marginTop: 4 },
   steps: { flexGrow: 0, flexShrink: 1, flexBasis: 'auto', marginVertical: 8 },
   step: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  stepIcon: { color: colors.text, fontSize: 20, width: 26, textAlign: 'center' },
+  stepIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: colors.button, alignItems: 'center', justifyContent: 'center' },
   stepText: { color: colors.text, fontSize: 15, flex: 1 },
   stepDist: { color: colors.textDim, fontSize: 13 },
   buttons: { flexDirection: 'row', gap: 8, marginTop: 6 },

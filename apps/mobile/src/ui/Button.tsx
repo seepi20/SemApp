@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import Icon, { type IconName } from './Icon';
 import { colors, radius, shadow, TOUCH } from './theme';
 
 const shadowSoft = { ...shadow, shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 } as const;
@@ -9,6 +10,7 @@ interface Props {
   accessibilityLabel?: string;
   variant?: 'primary' | 'normal' | 'danger';
   disabled?: boolean;
+  icon?: IconName;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -16,7 +18,7 @@ interface Props {
  * Botón grande (≥ 56 px). Primario: hueso lleno. Normal: contorno fino.
  * Peligro: contorno y texto rojos. El estado pulsado oscurece, no pone opacidad.
  */
-export default function Button({ label, onPress, accessibilityLabel, variant = 'normal', disabled, style }: Props) {
+export default function Button({ label, onPress, accessibilityLabel, variant = 'normal', disabled, icon, style }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -33,6 +35,7 @@ export default function Button({ label, onPress, accessibilityLabel, variant = '
         style,
       ]}
     >
+      {icon ? <Icon name={icon} size={22} color={variant === 'primary' ? colors.onAccent : colors.text} /> : null}
       <Text style={[styles.text, variant === 'primary' && styles.textPrimary, variant === 'danger' && styles.textDanger]}>
         {label}
       </Text>
@@ -50,6 +53,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.panelBorder,
     ...shadowSoft,
+    flexDirection: 'row',
+    gap: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
